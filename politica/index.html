@@ -1,0 +1,269 @@
+<title>Política de privacidad de PrintCRM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+  /* Layout: single reading column, language switch at top, numbered-by-topic sections as a plain document */
+  :root {
+    --bg: #f6f8f7; --surface: #ffffff; --fg: #15221f; --muted: #536560; --line: #dce4e1; --accent: #0b6b57; --accent-soft: #e0f1ec;
+    --f-display: "Space Grotesk", system-ui, sans-serif; --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f1a17; --surface: #16231f; --fg: #e6efec; --muted: #9bb0aa; --line: #26363f; --accent: #3ccf9f; --accent-soft: #17332b; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #0f1a17; --surface: #16231f; --fg: #e6efec; --muted: #9bb0aa; --line: #26363f; --accent: #3ccf9f; --accent-soft: #17332b; color-scheme: dark; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.65; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+  header { display: flex; flex-direction: column; gap: 10px; }
+  .tag { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  h1 { font-family: var(--f-display); font-size: clamp(28px, 6vw, 40px); line-height: 1.15; margin: 0; text-wrap: balance; }
+  .meta { color: var(--muted); font-size: 14px; margin: 0; }
+  .lang { display: flex; gap: 8px; }
+  .lang button { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+  .lang button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .lang button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  h2 { font-family: var(--f-display); font-size: 20px; margin: 0; text-wrap: balance; }
+  p, ul { margin: 0; }
+  ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .resumen { background: var(--accent-soft); border-color: transparent; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .tabla { overflow-x: auto; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  code { font-size: 13px; background: var(--accent-soft); padding: 1px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+  .aviso { font-size: 13px; color: var(--muted); }
+  a { color: var(--accent); }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="tag">PrintCRM</span>
+    <h1 data-es="Política de privacidad" data-en="Privacy Policy">Política de privacidad</h1>
+    <p class="meta" data-es="Última actualización: 19 de noviembre de 2026" data-en="Last updated: November 19, 2026">Última actualización: 19 de noviembre de 2026</p>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button id="b-es" type="button" aria-pressed="true">Español</button>
+      <button id="b-en" type="button" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <!-- ================= ESPAÑOL ================= -->
+  <div id="es" class="wrap" style="gap:28px">
+    <section class="resumen">
+      <p><strong>En resumen:</strong> PrintCRM es una extensión de Chrome y Edge para negocios de impresión. Guarda los datos de tus clientes, pedidos y pagos <strong>en tu propio navegador</strong>. No tenemos servidores, no vendemos datos, no mostramos anuncios y no usamos analítica. Si tú lo activas, hace copias de seguridad en <strong>tu propio Google Drive</strong>.</p>
+    </section>
+
+    <section>
+      <h2>1. Qué es PrintCRM</h2>
+      <p>PrintCRM es una extensión de navegador que agrega un panel lateral a WhatsApp Web y a Messenger para llevar el registro de clientes, pedidos, pagos, archivos de diseño y notas de un negocio de impresión y diseño gráfico. Es una herramienta independiente: no está afiliada, patrocinada ni respaldada por WhatsApp, Meta, Google ni la SUNAT.</p>
+    </section>
+
+    <section>
+      <h2>2. Qué datos maneja</h2>
+      <ul>
+        <li><strong>Datos de clientes visibles en tu pantalla:</strong> el nombre, el número de teléfono o el identificador de Messenger del chat que tienes abierto, y la foto de perfil si se muestra.</li>
+        <li><strong>Datos que tú registras:</strong> pedidos, precios, pagos, notas, fechas de entrega, etiquetas, diseños pendientes, catálogo y configuración del negocio.</li>
+        <li><strong>Archivos que tú guardas:</strong> imágenes, diseños y comprobantes que decides guardar desde un chat o arrastrar al panel.</li>
+        <li><strong>Datos de SUNAT (opcional):</strong> si usas la función de caja fuerte, el RUC, usuario y clave SOL se guardan <strong>cifrados</strong> (AES-GCM con una clave derivada de tu contraseña maestra mediante PBKDF2-SHA256) únicamente en tu navegador. La contraseña maestra no se guarda en ningún lugar y no podemos recuperarla.</li>
+        <li><strong>Datos de acceso a Google (opcional):</strong> si conectas Google Drive, la extensión guarda en tu navegador los tokens de acceso que Google le entrega.</li>
+      </ul>
+      <p>PrintCRM <strong>no lee ni guarda el contenido de tus conversaciones</strong> como tal. Solo detecta quién es el contacto del chat abierto, las imágenes que tú decides guardar y las imágenes recibidas que sean comprobantes de pago, para leerlas en tu dispositivo (ver sección 4).</p>
+    </section>
+
+    <section>
+      <h2>3. Dónde se guardan los datos</h2>
+      <p>Todo se guarda localmente en el navegador donde instalaste la extensión (IndexedDB y <code>chrome.storage</code>). Esos datos no se envían a ningún servidor del desarrollador, porque el desarrollador no opera ninguno. Desinstalar la extensión o borrar los datos del sitio elimina esa información del navegador.</p>
+    </section>
+
+    <section>
+      <h2>4. Reconocimiento de texto (OCR) de comprobantes</h2>
+      <p>Para detectar pagos en imágenes (Yape, Plin, transferencias), la extensión lee el texto de la imagen <strong>dentro de tu navegador</strong>, con modelos incluidos en la propia extensión. Las imágenes no se envían a ningún servicio externo.</p>
+    </section>
+
+    <section>
+      <h2>5. Uso de Google Drive y datos de usuario de Google</h2>
+      <p>La conexión con Google Drive es opcional y se activa solo si tú la conectas. La extensión solicita un único permiso: <code>https://www.googleapis.com/auth/drive.file</code>, que solo permite ver y administrar <strong>los archivos y carpetas que la propia extensión crea</strong>. No puede leer ningún otro archivo de tu Drive.</p>
+      <ul>
+        <li><strong>Para qué se usa:</strong> guardar copias de seguridad de tu base de datos, subir y descargar las imágenes que guardaste, y, si trabajas con diseñadores, mantener una carpeta <code>PrintCRM</code> con un archivo por cliente que se comparte entre los equipos de tu negocio.</li>
+        <li><strong>Dónde:</strong> exclusivamente en el Google Drive de la cuenta que tú conectas.</li>
+        <li><strong>Con quién se comparte:</strong> con nadie. Los datos de Google no se transfieren, venden ni comparten con terceros, ni con el desarrollador.</li>
+        <li><strong>Cómo se protege:</strong> la comunicación con Google usa HTTPS y los tokens de acceso permanecen en tu navegador.</li>
+      </ul>
+      <p>El uso y la transferencia de la información recibida de las APIs de Google cumplen con la <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política de datos de usuario de los servicios de API de Google</a>, incluidos los requisitos de uso limitado. Los datos de Google solo se usan para ofrecer las funciones de copia de seguridad y sincronización descritas aquí. Ninguna persona del equipo de desarrollo lee tus datos.</p>
+      <p>Puedes desconectar Drive desde la extensión y retirar el acceso en cualquier momento desde <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>. También puedes borrar los archivos de la carpeta <code>PrintCRM</code> directamente en tu Drive.</p>
+    </section>
+
+    <section>
+      <h2>6. Equipos de diseñadores</h2>
+      <p>Si el dueño del negocio configura equipos de diseñadores, cada equipo usa la misma cuenta de Google del negocio. Los archivos que se comparten para los diseñadores contienen el nombre, número, pedidos activos (sin precios) y diseños pendientes del cliente. Los pagos y precios no se incluyen en esos archivos. El dueño del negocio es quien decide quién usa cada equipo y es responsable de ese acceso.</p>
+    </section>
+
+    <section>
+      <h2>7. Permisos que solicita la extensión y por qué</h2>
+      <div class="tabla"><table>
+        <tr><th>Permiso</th><th>Para qué se usa</th></tr>
+        <tr><td><code>storage</code>, <code>unlimitedStorage</code></td><td>Guardar tu base de datos y tus archivos en el navegador.</td></tr>
+        <tr><td><code>identity</code></td><td>Iniciar sesión con Google para las copias de seguridad en Drive (solo si lo conectas).</td></tr>
+        <tr><td><code>scripting</code>, <code>activeTab</code>, <code>tabs</code></td><td>Mostrar el panel dentro de WhatsApp Web y Messenger, y saltar entre esas pestañas.</td></tr>
+        <tr><td><code>offscreen</code></td><td>Ejecutar el reconocimiento de texto de los comprobantes en segundo plano, en tu equipo.</td></tr>
+        <tr><td><code>downloads</code></td><td>Descargar los archivos y respaldos que tú pides exportar.</td></tr>
+        <tr><td><code>notifications</code></td><td>Avisarte de mensajes nuevos entre las pestañas de WhatsApp y Messenger.</td></tr>
+        <tr><td>Acceso a <code>web.whatsapp.com</code>, <code>messenger.com</code>, <code>facebook.com/messages</code></td><td>Mostrar el panel y detectar el contacto del chat abierto.</td></tr>
+        <tr><td>Acceso a <code>googleapis.com</code></td><td>Conectar con Google Drive (solo si lo conectas).</td></tr>
+        <tr><td>Acceso a <code>*.sunat.gob.pe</code></td><td>Función opcional para rellenar tus credenciales de SUNAT desde la caja fuerte local.</td></tr>
+      </table></div>
+    </section>
+
+    <section>
+      <h2>8. Lo que no hacemos</h2>
+      <ul>
+        <li>No vendemos ni alquilamos datos personales.</li>
+        <li>No mostramos publicidad ni usamos analítica o rastreadores.</li>
+        <li>No usamos tus datos para entrenar modelos ni para crear perfiles.</li>
+        <li>No enviamos mensajes en tu nombre sin que tú lo pidas.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>9. Conservación y eliminación</h2>
+      <p>Tus datos se conservan mientras uses la extensión. Para eliminarlos, desinstala la extensión o borra los datos del sitio en tu navegador, y borra la carpeta <code>PrintCRM</code> y las copias de seguridad de tu Google Drive. Como no guardamos copias en servidores propios, no hay nada más que borrar.</p>
+    </section>
+
+    <section>
+      <h2>10. Responsabilidad sobre los datos de tus clientes</h2>
+      <p>Tú decides qué datos de tus clientes registras. Como titular del negocio, eres responsable de tratar esos datos conforme a la ley aplicable (en Perú, la Ley N.º 29733 de Protección de Datos Personales) y de informar a tus clientes cuando corresponda.</p>
+    </section>
+
+    <section>
+      <h2>11. Menores de edad</h2>
+      <p>PrintCRM es una herramienta para negocios y no está dirigida a menores de 18 años.</p>
+    </section>
+
+    <section>
+      <h2>12. Cambios en esta política</h2>
+      <p>Si esta política cambia, actualizaremos la fecha de arriba. Si el cambio altera cómo se usan los datos de Google, se te avisará antes en la extensión.</p>
+    </section>
+
+    <section>
+      <h2>13. Contacto</h2>
+      <p>Para preguntas sobre esta política o tus datos: <strong>[CORREO DE CONTACTO]</strong></p>
+    </section>
+  </div>
+
+  <!-- ================= ENGLISH ================= -->
+  <div id="en" class="wrap" style="gap:28px" hidden>
+    <section class="resumen">
+      <p><strong>In short:</strong> PrintCRM is a Chrome and Edge extension for print shops. It keeps your customers, orders and payments <strong>in your own browser</strong>. We run no servers, sell no data, show no ads and use no analytics. If you choose to, it backs up to <strong>your own Google Drive</strong>.</p>
+    </section>
+
+    <section>
+      <h2>1. What PrintCRM is</h2>
+      <p>PrintCRM is a browser extension that adds a side panel to WhatsApp Web and Messenger to keep track of customers, orders, payments, design files and notes for a printing and graphic design business. It is an independent tool and is not affiliated with, sponsored by or endorsed by WhatsApp, Meta, Google or SUNAT (Peru's tax authority).</p>
+    </section>
+
+    <section>
+      <h2>2. Data the extension handles</h2>
+      <ul>
+        <li><strong>Customer data shown on your screen:</strong> the name, phone number or Messenger identifier of the open chat, and the profile picture when displayed.</li>
+        <li><strong>Data you enter:</strong> orders, prices, payments, notes, delivery dates, labels, pending designs, catalog and business settings.</li>
+        <li><strong>Files you save:</strong> images, designs and payment receipts that you choose to save from a chat or drag into the panel.</li>
+        <li><strong>SUNAT data (optional):</strong> if you use the vault feature, the tax ID, username and SOL password are stored <strong>encrypted</strong> (AES-GCM, with a key derived from your master password using PBKDF2-SHA256) only in your browser. The master password is not stored anywhere and cannot be recovered by us.</li>
+        <li><strong>Google access data (optional):</strong> if you connect Google Drive, the extension stores the access tokens Google issues in your browser.</li>
+      </ul>
+      <p>PrintCRM <strong>does not read or store the content of your conversations</strong> as such. It only detects who the open chat's contact is, the images you choose to save, and received images that are payment receipts so they can be read on your device (see section 4).</p>
+    </section>
+
+    <section>
+      <h2>3. Where data is stored</h2>
+      <p>Everything is stored locally in the browser where you installed the extension (IndexedDB and <code>chrome.storage</code>). It is not sent to any server of the developer, because the developer operates none. Uninstalling the extension or clearing site data removes it from the browser.</p>
+    </section>
+
+    <section>
+      <h2>4. Receipt text recognition (OCR)</h2>
+      <p>To detect payments in images (mobile wallet and bank transfer receipts), the extension reads the image text <strong>inside your browser</strong> using models bundled with the extension. Images are not sent to any external service.</p>
+    </section>
+
+    <section>
+      <h2>5. Google Drive and Google user data</h2>
+      <p>The Google Drive connection is optional and only active if you connect it. The extension requests a single scope: <code>https://www.googleapis.com/auth/drive.file</code>, which only lets it view and manage <strong>the files and folders that the extension itself creates</strong>. It cannot read any other file in your Drive.</p>
+      <ul>
+        <li><strong>What it is used for:</strong> saving backups of your database, uploading and downloading the images you saved, and, if you work with designers, keeping a <code>PrintCRM</code> folder with one file per customer that is shared among your business's devices.</li>
+        <li><strong>Where:</strong> only in the Google Drive of the account you connect.</li>
+        <li><strong>Who it is shared with:</strong> nobody. Google user data is not transferred, sold or shared with third parties or with the developer.</li>
+        <li><strong>How it is protected:</strong> communication with Google uses HTTPS and access tokens remain in your browser.</li>
+      </ul>
+      <p>PrintCRM's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements. Google user data is used only to provide the backup and sync features described here. No human at the development team reads your data.</p>
+      <p>You can disconnect Drive from the extension and revoke access at any time at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>. You can also delete the files in the <code>PrintCRM</code> folder directly in your Drive.</p>
+    </section>
+
+    <section>
+      <h2>6. Designer devices</h2>
+      <p>If the business owner sets up designer devices, each device uses the business's same Google account. The files shared for designers contain the customer's name, number, active orders (without prices) and pending designs. Payments and prices are not included. The business owner decides who uses each device and is responsible for that access.</p>
+    </section>
+
+    <section>
+      <h2>7. Permissions requested and why</h2>
+      <div class="tabla"><table>
+        <tr><th>Permission</th><th>Purpose</th></tr>
+        <tr><td><code>storage</code>, <code>unlimitedStorage</code></td><td>Keep your database and files in the browser.</td></tr>
+        <tr><td><code>identity</code></td><td>Sign in with Google for Drive backups (only if you connect it).</td></tr>
+        <tr><td><code>scripting</code>, <code>activeTab</code>, <code>tabs</code></td><td>Show the panel inside WhatsApp Web and Messenger and switch between those tabs.</td></tr>
+        <tr><td><code>offscreen</code></td><td>Run receipt text recognition in the background, on your device.</td></tr>
+        <tr><td><code>downloads</code></td><td>Download files and backups you ask to export.</td></tr>
+        <tr><td><code>notifications</code></td><td>Alert you to new messages across the WhatsApp and Messenger tabs.</td></tr>
+        <tr><td>Access to <code>web.whatsapp.com</code>, <code>messenger.com</code>, <code>facebook.com/messages</code></td><td>Show the panel and detect the open chat's contact.</td></tr>
+        <tr><td>Access to <code>googleapis.com</code></td><td>Connect to Google Drive (only if you connect it).</td></tr>
+        <tr><td>Access to <code>*.sunat.gob.pe</code></td><td>Optional feature that fills in your SUNAT credentials from the local vault.</td></tr>
+      </table></div>
+    </section>
+
+    <section>
+      <h2>8. What we do not do</h2>
+      <ul>
+        <li>We do not sell or rent personal data.</li>
+        <li>We show no advertising and use no analytics or trackers.</li>
+        <li>We do not use your data to train models or build profiles.</li>
+        <li>We do not send messages on your behalf unless you ask.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>9. Retention and deletion</h2>
+      <p>Your data is kept while you use the extension. To delete it, uninstall the extension or clear the site data in your browser, and delete the <code>PrintCRM</code> folder and backups in your Google Drive. Since we keep no copies on servers of our own, there is nothing else to delete.</p>
+    </section>
+
+    <section>
+      <h2>10. Responsibility for your customers' data</h2>
+      <p>You decide what customer data you record. As the business owner you are responsible for handling that data in line with applicable law (in Peru, Law No. 29733 on Personal Data Protection) and for informing your customers where required.</p>
+    </section>
+
+    <section>
+      <h2>11. Children</h2>
+      <p>PrintCRM is a business tool and is not directed to anyone under 18.</p>
+    </section>
+
+    <section>
+      <h2>12. Changes to this policy</h2>
+      <p>If this policy changes, we will update the date above. If a change affects how Google data is used, you will be notified in the extension beforehand.</p>
+    </section>
+
+    <section>
+      <h2>13. Contact</h2>
+      <p>For questions about this policy or your data: <strong>[CONTACT EMAIL]</strong></p>
+    </section>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var es = document.getElementById('es'), en = document.getElementById('en');
+    var bes = document.getElementById('b-es'), ben = document.getElementById('b-en');
+    function poner(lang) {
+      var esp = lang === 'es';
+      es.hidden = !esp; en.hidden = esp;
+      bes.setAttribute('aria-pressed', String(esp)); ben.setAttribute('aria-pressed', String(!esp));
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-es]').forEach(function (n) { n.textContent = n.getAttribute('data-' + lang); });
+    }
+    bes.addEventListener('click', function () { poner('es'); });
+    ben.addEventListener('click', function () { poner('en'); });
+    if ((navigator.language || '').toLowerCase().indexOf('es') !== 0) poner('en');
+  })();
+</script>
