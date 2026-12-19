@@ -101,6 +101,8 @@
   .boton--primario:hover { background: #026c58; }
   .boton--peligro { background: var(--pcrm-rojo); color: #fff; border-color: var(--pcrm-rojo); }
   .boton--pequeno { padding: 5px 10px; font-size: 12px; }
+  img.wa-burbuja__img { display: block; width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 6px; cursor: zoom-in; }
+  img.wa-tile { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; cursor: zoom-in; display: block; }
   .boton--full { width: 100%; }
 
   /* ---------- Layout principal ---------- */
@@ -508,6 +510,85 @@
     .sidebar { width: 100%; max-height: 240px; position: static; }
     .contenido { padding: 14px; }
   }
+
+  /* ---------- Aspecto WhatsApp ---------- */
+  .wa-avatar { border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; object-fit: cover; }
+  .wa-lista-pagina { max-width: 640px; margin: 0 auto; padding: 10px 0 60px; }
+  .wa-resumen { display: flex; gap: 8px; padding: 6px 12px 10px; }
+  .wa-resumen > div { flex: 1; background: var(--pcrm-superficie); border-radius: 12px; padding: 8px 10px; text-align: center; }
+  .wa-resumen b { display: block; font-size: 18px; }
+  .wa-resumen span { font-size: 11px; color: var(--pcrm-texto-sec); }
+  .wa-resumen__debe b { color: var(--pcrm-rojo); }
+  .wa-buscador { display: block; width: calc(100% - 24px); margin: 0 12px 8px; padding: 10px 16px; border-radius: 999px; border: none; background: var(--pcrm-superficie); font-size: 14px; font-family: var(--pcrm-fuente); }
+  .wa-chips, .wa-subtabs { display: flex; gap: 6px; padding: 0 12px 8px; flex-wrap: wrap; }
+  .wa-chip { font-family: var(--pcrm-fuente); font-size: 13px; padding: 6px 14px; border-radius: 999px; border: none; background: var(--pcrm-superficie); color: var(--pcrm-texto-sec); cursor: pointer; }
+  .wa-chip--on { background: #103629; color: #25d366; }
+  .wa-fila { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,.05); }
+  .wa-fila:hover { background: var(--pcrm-superficie); }
+  .wa-fila__centro { flex: 1; min-width: 0; }
+  .wa-fila__titulo { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wa-fila__num { font-size: 12px; color: var(--pcrm-texto-sec); }
+  .wa-fila__sub { font-size: 13px; color: var(--pcrm-texto-sec); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wa-fila__der { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+  .wa-debe { color: var(--pcrm-rojo); font-weight: 700; font-size: 15px; }
+  .wa-aldia { color: #25d366; font-size: 12px; }
+  .wa-cuenta { background: #25d366; color: #0b141a; border-radius: 999px; min-width: 20px; height: 20px; padding: 0 6px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+  .wa-cab { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #1f2c34; border-bottom: 1px solid var(--pcrm-borde); }
+  .wa-cab__atras { background: none; border: none; color: var(--pcrm-texto); font-size: 22px; cursor: pointer; padding: 4px 6px; }
+  .wa-cab__txt { flex: 1; min-width: 0; }
+  .wa-cab__nombre { font-weight: 700; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wa-cab__num { font-size: 12px; color: var(--pcrm-texto-sec); }
+  .wa-cab__btn { background: none; border: none; font-size: 20px; cursor: pointer; text-decoration: none; padding: 6px; border-radius: 50%; }
+  .wa-cab__btn:hover { background: rgba(255,255,255,.08); }
+  .wa-cliente { max-width: 640px; margin: 0 auto; padding: 12px 12px 60px; }
+  .wa-deuda { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+  .wa-deuda--debe { background: rgba(255,107,107,.14); border: 1px solid rgba(255,107,107,.45); }
+  .wa-deuda--ok { background: rgba(37,211,102,.12); border: 1px solid rgba(37,211,102,.4); }
+  .wa-deuda__et { font-size: 12px; color: var(--pcrm-texto-sec); text-transform: uppercase; letter-spacing: .06em; }
+  .wa-deuda__monto { font-size: 30px; font-weight: 800; }
+  .wa-deuda--debe .wa-deuda__monto { color: var(--pcrm-rojo); }
+  .wa-deuda--ok .wa-deuda__monto { color: #25d366; }
+  .wa-btn-pago { font-family: var(--pcrm-fuente); background: #00a884; color: #fff; border: none; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .wa-aviso { background: rgba(240,173,78,.14); border: 1px solid rgba(240,173,78,.4); border-radius: 10px; padding: 8px 12px; font-size: 13px; margin-bottom: 10px; }
+  .wa-tabs { display: flex; border-bottom: 1px solid var(--pcrm-borde); margin-bottom: 10px; }
+  .wa-tab { flex: 1; font-family: var(--pcrm-fuente); font-size: 14px; padding: 10px 4px; background: none; border: none; border-bottom: 3px solid transparent; color: var(--pcrm-texto-sec); cursor: pointer; }
+  .wa-tab--on { color: #25d366; border-bottom-color: #25d366; font-weight: 600; }
+  .wa-sec { margin-bottom: 10px; }
+  .wa-sec > summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 8px 2px; }
+  .wa-sec > summary span { color: var(--pcrm-texto-sec); font-weight: 400; }
+  .wa-fondo { background: #0b141a; background-image: radial-gradient(rgba(255,255,255,.04) 1px, transparent 1px); background-size: 18px 18px; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+  .wa-burbuja { background: #005c4b; border-radius: 12px 12px 2px 12px; padding: 6px; width: min(100%, 330px); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .wa-burbuja__img { height: 150px; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+  .wa-burbuja__img img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+  .wa-burbuja__nombre { font-size: 14px; font-weight: 600; padding: 0 4px; overflow-wrap: anywhere; }
+  .wa-burbuja__fila { display: flex; justify-content: space-between; align-items: center; padding: 4px; gap: 8px; }
+  .wa-burbuja__precio { font-weight: 700; font-size: 15px; }
+  .wa-burbuja__pie { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: rgba(255,255,255,.7); padding: 0 4px 2px; }
+  .wa-falta { color: #ffb4b4; font-size: 12px; }
+  .wa-pagado { color: #9af0b4; font-size: 12px; }
+  .wa-captura { display: block; width: 100%; margin-top: 16px; font-family: var(--pcrm-fuente); padding: 12px; border-radius: 12px; border: 1px solid var(--pcrm-borde); background: var(--pcrm-superficie); color: var(--pcrm-texto); font-size: 14px; cursor: pointer; }
+  .wa-grupo { margin-bottom: 14px; }
+  .wa-grupo__cab { font-size: 13px; padding: 4px 2px 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .wa-grupo__sub { color: var(--pcrm-texto-sec); }
+  .wa-grid { display: grid; grid-template-columns: repeat(auto-fill, 96px); gap: 6px; }
+  .wa-grid--corto { max-height: 204px; overflow: hidden; }
+  .wa-tile { width: 96px; height: 96px; border-radius: 8px; overflow: hidden; background: var(--pcrm-superficie); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .wa-tile img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; display: block; }
+  .wa-mas { background: none; border: none; color: #25d366; cursor: pointer; font-size: 13px; padding: 6px 2px; font-family: var(--pcrm-fuente); }
+  .wa-pagos-total { padding: 6px 2px 10px; color: var(--pcrm-texto-sec); }
+  .wa-pagos-total b { color: #25d366; font-size: 18px; }
+  .wa-pago { display: flex; justify-content: space-between; gap: 10px; background: var(--pcrm-superficie); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
+  .wa-pago__meta, .wa-pago__fecha { font-size: 12px; color: var(--pcrm-texto-sec); }
+  .calc { display: flex; flex-direction: column; gap: 10px; }
+  .calc label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--pcrm-texto-sec); flex: 1; min-width: 80px; }
+  .calc input, .calc select { padding: 9px 10px; border-radius: 8px; border: 1px solid var(--pcrm-borde); font-size: 14px; font-family: var(--pcrm-fuente); width: 100%; }
+  .calc__fila { display: flex; gap: 8px; flex-wrap: wrap; }
+  .calc__res { background: var(--pcrm-fondo-alt); border-radius: 10px; padding: 10px 12px; font-size: 14px; min-height: 44px; }
+  .calc__item { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--pcrm-borde); font-size: 13px; }
+  .calc__item button { background: none; border: none; color: var(--pcrm-rojo); cursor: pointer; }
+  .calc__total { text-align: right; font-weight: 800; font-size: 18px; padding-top: 8px; color: #25d366; }
+  .calc__aviso { font-size: 12px; color: var(--pcrm-texto-sec); margin: 0; }
+  .boton--full { width: 100%; }
 </style>
 </head>
 <body>
@@ -523,6 +604,8 @@
 
   <div id="toast-container"></div>
 
+<script src="pricing.js"></script>
 <script src="app.js"></script>
+<script src="ui-wa.js"></script>
 </body>
 </html>

@@ -35,19 +35,28 @@ Para que Google la deje usar ese Client ID desde tu nueva URL de GitHub Pages:
 - **Si nunca usaste la extensión (o quieres arrancar desde acá)**: al conectar, la página te va a avisar que no encontró ningún respaldo, y te ofrece un botón **"➕ Empezar de cero"** que crea una base de datos vacía en tu Drive, lista para que agregues tu primer cliente ahí mismo.
 - **Si ya usas la extensión**: al conectar, va a encontrar el respaldo que la extensión ya subió, y vas a ver tus datos reales de una vez.
 
-## Qué puedes hacer desde acá
+La página usa **tema oscuro**, y la captura también sale en oscuro.
 
-- **Resumen general**: estadísticas (clientes, cotizaciones, pedidos activos/terminados, cobrado, pendiente, facturado) y la lista de clientes con deuda.
-- **Por cliente**: editar nombre, número, rol de precio y observaciones; eliminar el cliente (y todos sus datos).
-- **Pedidos**: crear, editar (con el mismo cálculo automático Cantidad × Precio unitario que la extensión, y precio final editable a mano) y eliminar.
-- **Pagos**: registrar, editar y eliminar — con el mismo reparto automático entre pedidos pendientes cuando el pago es "general" (sin pedido asociado).
-- **Archivos**: ver las imágenes guardadas (clic para verlas en grande) y eliminarlas. Desde julio 2026 las imágenes no viven dentro del JSON de respaldo (eso lo haría gigante); viven como archivos sueltos en una carpeta de tu Drive ("PrintCRM imagenes"), y esta página las trae directo de ahí la primera vez que las necesita (puede verse un "Cargando..." un instante). No se pueden agregar archivos nuevos desde acá (eso requiere capturarlos del chat de WhatsApp, que solo la extensión puede hacer).
-- **Historial**: solo lectura.
+## Qué puedes hacer desde acá (versión resumida, solo lectura)
 
-Todo lo que edites queda en memoria hasta que le des **"💾 Guardar cambios"** arriba — ahí recién se sube a Google Drive. Si cierras la pestaña con cambios sin guardar, el navegador te va a avisar.
+La edición de clientes, pedidos y pagos se hace en la **extensión**; esta página es un visor rápido que **no escribe nada en Drive** (así nunca pisa los datos de la extensión).
 
-## Limitaciones honestas
+- **Pantalla principal**: pedidos por entregar, clientes con deuda y total por cobrar. Filtros *Por entregar / Con deuda / Todos* y buscador por nombre o número. Cada cliente muestra lo que debe y sus pedidos activos con su estado y lo que falta cobrar de cada uno (los pagos se aplican del pedido más antiguo al más nuevo, igual que en la extensión).
+- **Cliente**: pestaña **Pedidos** (por entregar, cotizaciones, entregados; con la miniatura del pedido) y pestaña **Archivos** (galería; clic para ampliar).
+- **📸 Captura rápida**: genera una imagen PNG con el nombre del negocio, las imágenes que elijas (toca varias y se arma un **collage** que las acomoda solas **sin recortar ninguna**: dos anchas quedan una arriba y otra abajo, dos altas una al lado de la otra, y las mezcladas se combinan para que cada diseño se vea completo y lo más grande posible; el número en cada miniatura es su orden; también puedes subir varias del equipo), el nombre y número del cliente, los pedidos activos con lo que falta de cada uno y el total que debe. Eliges qué pedidos aparecen y la imagen; después **Descargar**, **Copiar** (para pegar en el chat) o **Compartir** (en celular).
 
-- **Un solo usuario a la vez.** Esto asume que tú eres la única persona editando (desde un dispositivo a la vez, ya sea la extensión o esta página). Si editas en dos lugares al mismo tiempo, el que guarde último sobreescribe por completo los datos del que guardó antes — no hay fusión automática de cambios.
-- **No se pueden agregar archivos nuevos** desde esta página (solo verlos y eliminarlos), porque no hay forma de "capturar" una imagen de WhatsApp fuera de la extensión.
-- **La Calculadora de presupuestos no está acá.** Esta página es para ver y corregir datos, no para generar nuevas cotizaciones — para eso, usa la extensión.
+Se necesita el botón **🔄 Recargar** para traer los cambios nuevos que la extensión haya subido a Drive.
+
+## Limitaciones
+
+- Solo un usuario (tu cuenta de Google). La sesión de Google dura cerca de una hora; si se vence, usa "Conectar" otra vez.
+- No hay calculadora ni edición: para eso, la extensión.
+
+
+## Novedades (diseño tipo WhatsApp)
+- **Lista como chats de WhatsApp**: avatar con inicial, número/nombre, resumen de pedidos y lo que debe a la derecha (rojo) o "Al día ✔" (verde), con el contador de pedidos por entregar.
+- **Al entrar a un cliente**: cabecera de chat con su número, tarjeta grande con **cuánto debe**, y los pedidos como burbujas con su imagen, precio y "Falta S/ …" / "Pagado ✔". Pestañas Pedidos · Archivos · Pagos.
+- **Archivos**: 🖼️ diseños agrupados por pedido (solo la última versión), 💳 capturas de pago aparte, miniaturas chicas con "Ver todas".
+- **🧮 Calculadora** (botón en la cabecera y en cada cliente): usa los precios de tu respaldo; arma un presupuesto y lo envía con **📲 Enviar por WhatsApp** (abre el chat del cliente con el texto) o 📋 Copiar.
+- **💰 Registrar pago**: guarda el pago en tu Drive (carpeta `PrintCRM web acciones`) y la **extensión lo aplica sola** (abierta: en segundos; cerrada: al abrirla). La web se refresca sola cada 15 s cuando Drive cambia. Esta es la única escritura de la web: nunca toca `printcrm-backup.json`.
+- Archivos nuevos: `ui-wa.js` y `pricing.js` (súbelos junto a `index.html` y `app.js`).
