@@ -644,6 +644,20 @@
     header.app-header #btnCalcGlobal { display: none; }
     .wa-cliente { padding: 10px 10px 70px; }
   }
+
+  /* Buscador fijo arriba, resumen fijo abajo, barra de desplazamiento fina */
+  .wa-side { overflow: hidden; }
+  .wa-lista-pagina { height: 100%; display: flex; flex-direction: column; padding: 0; }
+  .wa-top { flex: none; padding-top: 10px; background: #111b21; border-bottom: 1px solid #2a3942; }
+  .wa-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+  .wa-resumen { flex: none; background: #111b21; border-top: 1px solid #2a3942; padding: 8px 12px; }
+  .wa-resumen > div { padding: 6px 8px; }
+  .wa-resumen b { font-size: 16px; }
+  .wa-scroll, .wa-main { scrollbar-width: thin; scrollbar-color: #374248 transparent; }
+  .wa-scroll::-webkit-scrollbar, .wa-main::-webkit-scrollbar { width: 6px; }
+  .wa-scroll::-webkit-scrollbar-thumb, .wa-main::-webkit-scrollbar-thumb { background: #374248; border-radius: 3px; }
+  .wa-scroll::-webkit-scrollbar-track, .wa-main::-webkit-scrollbar-track { background: transparent; }
+  @media (max-width: 820px) { .wa-fab { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); } }
 </style>
 </head>
 <body>

@@ -61,3 +61,4 @@ Se necesita el botón **🔄 Recargar** para traer los cambios nuevos que la ext
 - **💰 Registrar pago**: guarda el pago en tu Drive (carpeta `PrintCRM web acciones`) y la **extensión lo aplica sola** (abierta: en segundos; cerrada: al abrirla). La web se refresca sola cada 15 s cuando Drive cambia. Esta es la única escritura de la web: nunca toca `printcrm-backup.json`.
 - Archivos nuevos: `ui-wa.js` y `pricing.js` (súbelos junto a `index.html` y `app.js`).
 - **Idéntica a WhatsApp**: en PC se ve como WhatsApp Web (lista de chats a la izquierda, el chat del cliente a la derecha, fondo oscuro con textura, burbujas verdes con hora y ✓✓, separadores HOY / AYER); en el celular se ve como la app (pantalla de lista y, al tocar un cliente, pantalla de chat con flecha ←, botón flotante 🧮 para la calculadora).
+- Buscador y filtros fijos arriba de la lista, resumen (por entregar / con deuda / por cobrar) fijo abajo, y barra de desplazamiento fina y oscura.

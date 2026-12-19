@@ -75,14 +75,16 @@ function renderizarPrincipal(cont) {
   lista = lista.slice().sort((a, b) => b.deuda - a.deuda || a.cliente.nombre.localeCompare(b.cliente.nombre));
   cont.innerHTML = `
     <main class="wa-lista-pagina">
-      <div class="wa-resumen"><div><b>${porEntregar.reduce((a, f) => a + f.activos.length, 0)}</b><span>por entregar</span></div><div><b>${conDeuda.length}</b><span>con deuda</span></div><div class="wa-resumen__debe"><b>${formatearMoneda(totalDeuda)}</b><span>por cobrar</span></div></div>
-      <input type="search" id="buscador" class="wa-buscador" placeholder="Buscar por nombre o número" value="${escaparHtml(state.texto)}" />
-      <div class="wa-chips">
-        <button type="button" class="wa-chip ${state.vista === 'entregar' ? 'wa-chip--on' : ''}" data-vista="entregar">Por entregar</button>
-        <button type="button" class="wa-chip ${state.vista === 'deuda' ? 'wa-chip--on' : ''}" data-vista="deuda">Con deuda</button>
-        <button type="button" class="wa-chip ${state.vista === 'todos' ? 'wa-chip--on' : ''}" data-vista="todos">Todos</button>
+      <div class="wa-top">
+        <input type="search" id="buscador" class="wa-buscador" placeholder="Buscar por nombre o número" value="${escaparHtml(state.texto)}" />
+        <div class="wa-chips">
+          <button type="button" class="wa-chip ${state.vista === 'entregar' ? 'wa-chip--on' : ''}" data-vista="entregar">Por entregar</button>
+          <button type="button" class="wa-chip ${state.vista === 'deuda' ? 'wa-chip--on' : ''}" data-vista="deuda">Con deuda</button>
+          <button type="button" class="wa-chip ${state.vista === 'todos' ? 'wa-chip--on' : ''}" data-vista="todos">Todos</button>
+        </div>
       </div>
-      <div id="lista">${lista.length ? lista.map(filaChat).join('') : '<p class="vacio">Nada por aquí 🎉</p>'}</div>
+      <div id="lista" class="wa-scroll">${lista.length ? lista.map(filaChat).join('') : '<p class="vacio">Nada por aquí 🎉</p>'}</div>
+      <div class="wa-resumen"><div><b>${porEntregar.reduce((a, f) => a + f.activos.length, 0)}</b><span>por entregar</span></div><div><b>${conDeuda.length}</b><span>con deuda</span></div><div class="wa-resumen__debe"><b>${formatearMoneda(totalDeuda)}</b><span>por cobrar</span></div></div>
     </main>`;
   cont.querySelectorAll('[data-vista]').forEach((b) => b.addEventListener('click', () => { state.vista = b.dataset.vista; renderizar(); }));
   const buscador = cont.querySelector('#buscador');
@@ -377,7 +379,7 @@ function renderizar() {
   if (!state.paquete) return;
   if (state.clienteId !== null && !datos().clientes.some((c) => c.id === state.clienteId)) state.clienteId = null;
   const enChat = state.clienteId !== null;
-  const antes = root.querySelector('.wa-side');
+  const antes = root.querySelector('#lista');
   const scrollLista = antes ? antes.scrollTop : 0;
   const hdr = document.querySelector('header.app-header');
   if (hdr) document.documentElement.style.setProperty('--hdr', hdr.offsetHeight + 'px');
@@ -386,7 +388,7 @@ function renderizar() {
   renderizarPrincipal(side);
   if (enChat) renderizarCliente(main);
   else main.innerHTML = '<div class="wa-vacio"><div class="wa-vacio__ico">🖨️</div><h2>PrintCRM Web</h2><p>Elige un cliente para ver sus pedidos, sus imágenes y cuánto debe.</p></div>';
-  side.scrollTop = scrollLista;
+  const nl = side.querySelector('#lista'); if (nl) nl.scrollTop = scrollLista;
   if (!enChat) {
     const fab = document.createElement('button');
     fab.type = 'button'; fab.className = 'wa-fab'; fab.title = 'Calculadora'; fab.textContent = '🧮';
