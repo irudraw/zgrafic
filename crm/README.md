@@ -62,3 +62,6 @@ Se necesita el botón **🔄 Recargar** para traer los cambios nuevos que la ext
 - Archivos nuevos: `ui-wa.js` y `pricing.js` (súbelos junto a `index.html` y `app.js`).
 - **Idéntica a WhatsApp**: en PC se ve como WhatsApp Web (lista de chats a la izquierda, el chat del cliente a la derecha, fondo oscuro con textura, burbujas verdes con hora y ✓✓, separadores HOY / AYER); en el celular se ve como la app (pantalla de lista y, al tocar un cliente, pantalla de chat con flecha ←, botón flotante 🧮 para la calculadora).
 - Buscador y filtros fijos arriba de la lista, resumen (por entregar / con deuda / por cobrar) fijo abajo, y barra de desplazamiento fina y oscura.
+- El buscador es general: con texto busca en todos los clientes (nombre o número), sin importar el filtro.
+- Si buscas un número que no está en la lista, aparece el botón 💬 Ir a WhatsApp para abrir ese número.
+- Todos los emojis de la web se muestran como íconos SVG (se convierten solos, también en ventanas y avisos).

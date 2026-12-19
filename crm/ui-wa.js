@@ -64,26 +64,37 @@ function filaChat(f) {
 }
 function tarjetaCliente(f) { return filaChat(f); }
 
+function sinResultados(q, dq) {
+  if (q && dq.length >= 7) {
+    const num = dq.length === 9 ? '51' + dq : dq; // número peruano de 9 dígitos: se le pone 51
+    return `<div class="wa-nuevo"><p>No hay ningún cliente con ese número.</p><a class="wa-btn-pago" href="https://wa.me/${num}" target="_blank" rel="noopener">💬 Ir a WhatsApp: +${num}</a></div>`;
+  }
+  return q ? '<p class="vacio">Sin resultados.</p>' : '<p class="vacio">Nada por aquí 🎉</p>';
+}
+
 function renderizarPrincipal(cont) {
   const filas = datos().clientes.map(resumenCliente);
   const porEntregar = filas.filter((f) => f.activos.length);
   const conDeuda = filas.filter((f) => f.deuda > 0);
   const totalDeuda = conDeuda.reduce((a, f) => a + f.deuda, 0);
-  let lista = state.vista === 'deuda' ? conDeuda : state.vista === 'todos' ? filas : porEntregar;
   const q = state.texto.trim().toLowerCase();
-  if (q) lista = lista.filter((f) => f.cliente.nombre.toLowerCase().includes(q) || (f.cliente.numeroConfirmado && String(f.cliente.numero).includes(q.replace(/\D/g, '') || q)));
+  const dq = q.replace(/\D/g, '');
+  // Con texto en el buscador se busca en TODOS los clientes (sin importar el filtro elegido)
+  let lista = q
+    ? filas.filter((f) => f.cliente.nombre.toLowerCase().includes(q) || (dq && String(f.cliente.numero || '').replace(/\D/g, '').includes(dq)))
+    : state.vista === 'deuda' ? conDeuda : state.vista === 'todos' ? filas : porEntregar;
   lista = lista.slice().sort((a, b) => b.deuda - a.deuda || a.cliente.nombre.localeCompare(b.cliente.nombre));
   cont.innerHTML = `
     <main class="wa-lista-pagina">
       <div class="wa-top">
         <input type="search" id="buscador" class="wa-buscador" placeholder="Buscar por nombre o número" value="${escaparHtml(state.texto)}" />
         <div class="wa-chips">
-          <button type="button" class="wa-chip ${state.vista === 'entregar' ? 'wa-chip--on' : ''}" data-vista="entregar">Por entregar</button>
-          <button type="button" class="wa-chip ${state.vista === 'deuda' ? 'wa-chip--on' : ''}" data-vista="deuda">Con deuda</button>
-          <button type="button" class="wa-chip ${state.vista === 'todos' ? 'wa-chip--on' : ''}" data-vista="todos">Todos</button>
+          <button type="button" class="wa-chip ${!state.texto.trim() && state.vista === 'entregar' ? 'wa-chip--on' : ''}" data-vista="entregar">Por entregar</button>
+          <button type="button" class="wa-chip ${!state.texto.trim() && state.vista === 'deuda' ? 'wa-chip--on' : ''}" data-vista="deuda">Con deuda</button>
+          <button type="button" class="wa-chip ${!state.texto.trim() && state.vista === 'todos' ? 'wa-chip--on' : ''}" data-vista="todos">Todos</button>
         </div>
       </div>
-      <div id="lista" class="wa-scroll">${lista.length ? lista.map(filaChat).join('') : '<p class="vacio">Nada por aquí 🎉</p>'}</div>
+      <div id="lista" class="wa-scroll">${lista.length ? lista.map(filaChat).join('') : sinResultados(q, dq)}</div>
       <div class="wa-resumen"><div><b>${porEntregar.reduce((a, f) => a + f.activos.length, 0)}</b><span>por entregar</span></div><div><b>${conDeuda.length}</b><span>con deuda</span></div><div class="wa-resumen__debe"><b>${formatearMoneda(totalDeuda)}</b><span>por cobrar</span></div></div>
     </main>`;
   cont.querySelectorAll('[data-vista]').forEach((b) => b.addEventListener('click', () => { state.vista = b.dataset.vista; renderizar(); }));
@@ -396,3 +407,63 @@ function renderizar() {
     main.appendChild(fab);
   }
 }
+
+// ---------- íconos SVG en lugar de emojis (se aplican solos a todo lo que aparece en pantalla) ----------
+const SVG_ICONOS = {
+  printer: '<path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>',
+  calc: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+  chat: '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5A8.5 8.5 0 1 1 21 11.5z"/>',
+  cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  note: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  camera: '<path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  download: '<path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/>',
+  link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+  refresh: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  clip: '<path d="m21 11-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/>',
+  file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+};
+const EMOJI_A_ICONO = { '🖨': 'printer', '🧮': 'calc', '💬': 'chat', '💰': 'cash', '🛠': 'wrench', '🖼': 'image', '💳': 'card', '📝': 'note', '✅': 'ok', '📸': 'camera', '➕': 'plus', '📋': 'copy', '📲': 'send', '📤': 'share', '⬇': 'download', '🔗': 'link', '🔄': 'refresh', '⏳': 'clock', '📎': 'clip', '📄': 'file', '📂': 'folder', '💡': 'bulb', '🎉': 'ok' };
+const RE_EMOJI = new RegExp('(' + Object.keys(EMOJI_A_ICONO).join('|') + '|🟢|🟡|🔴)\\uFE0F?', 'g');
+function iconoSvg(nombre) {
+  return `<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG_ICONOS[nombre] || ''}</svg>`;
+}
+function iconizar(raiz) {
+  const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (RE_EMOJI.test(n.nodeValue) && !n.parentElement.closest('option,textarea,script,style,title,.ico') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+  });
+  RE_EMOJI.lastIndex = 0;
+  const nodos = [];
+  while (w.nextNode()) nodos.push(w.currentNode);
+  nodos.forEach((n) => {
+    RE_EMOJI.lastIndex = 0;
+    const html = escaparHtml(n.nodeValue).replace(RE_EMOJI, (m, e) => {
+      if (e === '🟢') return '<span class="pt pt--v"></span>';
+      if (e === '🟡') return '<span class="pt pt--a"></span>';
+      if (e === '🔴') return '<span class="pt pt--r"></span>';
+      return `<span class="ico">${iconoSvg(EMOJI_A_ICONO[e])}</span>`;
+    });
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    n.replaceWith(tpl.content);
+  });
+}
+(function () {
+  let pendiente = false;
+  new MutationObserver(() => {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(() => { pendiente = false; iconizar(document.body); });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  iconizar(document.body);
+})();
