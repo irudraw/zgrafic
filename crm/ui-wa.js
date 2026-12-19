@@ -28,12 +28,28 @@ function archivoDePedido(t) {
 }
 
 // ---------- lista de chats ----------
+function fechaCorta(iso) {
+  if (!iso) return '';
+  const d = new Date(iso); if (isNaN(d)) return '';
+  const hoy = new Date(); const ayer = new Date(Date.now() - 864e5);
+  if (d.toDateString() === hoy.toDateString()) return d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === ayer.toDateString()) return 'Ayer';
+  return formatearFecha(iso);
+}
+function etiquetaDia(iso) {
+  const d = new Date(iso); if (isNaN(d)) return '';
+  const hoy = new Date(); const ayer = new Date(Date.now() - 864e5);
+  if (d.toDateString() === hoy.toDateString()) return 'HOY';
+  if (d.toDateString() === ayer.toDateString()) return 'AYER';
+  return d.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
+}
 function filaChat(f) {
   const c = f.cliente;
   const titulo = tituloCliente(c);
   const sub = formatearNumero(c) && titulo !== formatearNumero(c) ? formatearNumero(c) : '';
   const resumen = f.activos.length ? f.activos.slice(0, 2).map((t) => escaparHtml(t.nombre || t.descripcion || 'Pedido')).join(' · ') : 'Sin pedidos por entregar';
-  return `<div class="wa-fila" data-cliente="${c.id}">
+  const ult = [...pedidosDeCliente(c.id).map((t) => t.fecha), ...datos().pagos.filter((p) => p.clienteId === c.id).map((p) => p.fecha)].filter(Boolean).sort().pop();
+  return `<div class="wa-fila ${c.id === state.clienteId ? 'wa-fila--sel' : ''}" data-cliente="${c.id}">
     ${avatarHtml(c, 52)}
     <div class="wa-fila__centro">
       <div class="wa-fila__titulo">${escaparHtml(titulo)}</div>
@@ -41,8 +57,8 @@ function filaChat(f) {
       <div class="wa-fila__sub">${resumen}</div>
     </div>
     <div class="wa-fila__der">
-      ${f.deuda > 0 ? `<div class="wa-debe">${formatearMoneda(f.deuda)}</div>` : '<div class="wa-aldia">Al día ✔</div>'}
-      ${f.activos.length ? `<span class="wa-cuenta">${f.activos.length}</span>` : ''}
+      <div class="wa-hora ${f.activos.length ? 'wa-hora--v' : ''}">${fechaCorta(ult)}</div>
+      <div class="wa-fila__der2">${f.deuda > 0 ? `<span class="wa-debe">${formatearMoneda(f.deuda)}</span>` : '<span class="wa-aldia">Al día ✔</span>'}${f.activos.length ? `<span class="wa-cuenta">${f.activos.length}</span>` : ''}</div>
     </div>
   </div>`;
 }
@@ -128,6 +144,8 @@ function renderizarPedidos(panel, c, f) {
   const activos = todos.filter((t) => esPedidoConfirmado(t) && t.estado !== 'entregado');
   const cotiz = todos.filter((t) => t.estado === 'cotizacion');
   const hechos = todos.filter((t) => t.estado === 'entregado' || t.estado === 'cancelado');
+  const hora = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }); };
+  const ticks = (t) => t.estado === 'entregado' ? '<span class="wa-ticks wa-ticks--azul">✓✓</span>' : t.estado === 'terminado' ? '<span class="wa-ticks">✓✓</span>' : '<span class="wa-ticks">✓</span>';
   const burbuja = (t) => {
     const a = archivoDePedido(t);
     const pend = f.pendientes.has(t.id) ? f.pendientes.get(t.id) : null;
@@ -135,10 +153,11 @@ function renderizarPedidos(panel, c, f) {
       ${a ? `<div class="wa-burbuja__img" data-img-archivo="${a.id}">…</div>` : ''}
       <div class="wa-burbuja__nombre">${escaparHtml(t.nombre || t.descripcion || 'Pedido')}${Number(t.cantidad) > 1 ? ` ×${t.cantidad}` : ''}</div>
       <div class="wa-burbuja__fila">${badgeEstado(t.estado)}<span class="wa-burbuja__precio">${formatearMoneda(t.precio)}</span></div>
-      <div class="wa-burbuja__pie"><span>${formatearFecha(t.fecha)}${t.fechaEntrega ? ` · Entrega ${escaparHtml(String(t.fechaEntrega).slice(0, 10))}` : ''}</span>${pend === null ? '' : pend > 0 ? `<b class="wa-falta">Falta ${formatearMoneda(pend)}</b>` : '<b class="wa-pagado">Pagado ✔</b>'}</div>
+      <div class="wa-burbuja__pie"><span>${t.fechaEntrega ? `Entrega ${escaparHtml(String(t.fechaEntrega).slice(0, 10))}` : ''}</span>${pend === null ? '' : pend > 0 ? `<b class="wa-falta">Falta ${formatearMoneda(pend)}</b>` : '<b class="wa-pagado">Pagado ✔</b>'}<span class="wa-hora-b">${hora(t.fecha)} ${ticks(t)}</span></div>
     </div>`;
   };
-  const seccion = (titulo, lista, abierto) => lista.length ? `<details class="wa-sec" ${abierto ? 'open' : ''}><summary>${titulo} <span>${lista.length}</span></summary><div class="wa-fondo">${lista.map(burbuja).join('')}</div></details>` : '';
+  const conDias = (lista) => { let dia = ''; return lista.map((t) => { const d = etiquetaDia(t.fecha); const pill = d && d !== dia ? `<div class="wa-dia"><span>${escaparHtml(d)}</span></div>` : ''; dia = d || dia; return pill + burbuja(t); }).join(''); };
+  const seccion = (titulo, lista, abierto) => lista.length ? `<details class="wa-sec" ${abierto ? 'open' : ''}><summary>${titulo} <span>${lista.length}</span></summary><div class="wa-fondo">${conDias(lista)}</div></details>` : '';
   panel.innerHTML = (activos.length || cotiz.length || hechos.length)
     ? seccion('🛠️ Por entregar', activos, true) + seccion('📝 Cotizaciones', cotiz, false) + seccion('✅ Entregados / cancelados', hechos, false)
     : '<p class="vacio">Sin pedidos.</p>';
@@ -350,3 +369,28 @@ function abrirRegistrarPago(c, deuda) {
     } catch (e) { /* se reintenta */ }
   }, 15000);
 })();
+
+
+// ---------- estructura tipo WhatsApp: PC = lista + chat; celular = una pantalla a la vez ----------
+function renderizar() {
+  const root = document.getElementById('appRoot');
+  if (!state.paquete) return;
+  if (state.clienteId !== null && !datos().clientes.some((c) => c.id === state.clienteId)) state.clienteId = null;
+  const enChat = state.clienteId !== null;
+  const antes = root.querySelector('.wa-side');
+  const scrollLista = antes ? antes.scrollTop : 0;
+  const hdr = document.querySelector('header.app-header');
+  if (hdr) document.documentElement.style.setProperty('--hdr', hdr.offsetHeight + 'px');
+  root.innerHTML = `<div class="wa-app ${enChat ? 'wa-app--chat' : ''}"><aside class="wa-side" id="waSide"></aside><section class="wa-main" id="waMain"></section></div>`;
+  const side = root.querySelector('#waSide'), main = root.querySelector('#waMain');
+  renderizarPrincipal(side);
+  if (enChat) renderizarCliente(main);
+  else main.innerHTML = '<div class="wa-vacio"><div class="wa-vacio__ico">🖨️</div><h2>PrintCRM Web</h2><p>Elige un cliente para ver sus pedidos, sus imágenes y cuánto debe.</p></div>';
+  side.scrollTop = scrollLista;
+  if (!enChat) {
+    const fab = document.createElement('button');
+    fab.type = 'button'; fab.className = 'wa-fab'; fab.title = 'Calculadora'; fab.textContent = '🧮';
+    fab.addEventListener('click', () => abrirCalculadora(null));
+    main.appendChild(fab);
+  }
+}
