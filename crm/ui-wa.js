@@ -394,18 +394,35 @@ function renderizar() {
   const scrollLista = antes ? antes.scrollTop : 0;
   const hdr = document.querySelector('header.app-header');
   if (hdr) document.documentElement.style.setProperty('--hdr', hdr.offsetHeight + 'px');
-  root.innerHTML = `<div class="wa-app ${enChat ? 'wa-app--chat' : ''}"><aside class="wa-side" id="waSide"></aside><section class="wa-main" id="waMain"></section></div>`;
+  const filasR = datos().clientes.map(resumenCliente);
+  const nEntregar = filasR.filter((f) => f.activos.length).length;
+  const nDeuda = filasR.filter((f) => f.deuda > 0).length;
+  const item = (id, ico, et, badge, on) => `<button type="button" class="wa-rail__btn ${on ? 'wa-rail__btn--on' : ''}" data-rail="${id}" title="${et}" aria-label="${et}"><span class="wa-rail__ico">${ico}${badge ? `<span class="wa-rail__badge">${badge}</span>` : ''}</span><span class="wa-rail__et">${et}</span></button>`;
+  root.innerHTML = `<div class="wa-app ${enChat ? 'wa-app--chat' : ''}">
+    <nav class="wa-rail">
+      <div class="wa-rail__arriba">
+        ${item('chats', '💬', 'Chats', nEntregar, state.vista !== 'deuda')}
+        ${item('deudas', '💰', 'Deudas', nDeuda, state.vista === 'deuda')}
+        ${item('calc', '🧮', 'Calculadora', 0, false)}
+      </div>
+      <div class="wa-rail__abajo">
+        ${item('recargar', '🔄', 'Recargar', 0, false)}
+        <span class="wa-rail__logo" title="PrintCRM Web">🖨️</span>
+      </div>
+    </nav>
+    <aside class="wa-side" id="waSide"></aside><section class="wa-main" id="waMain"></section></div>`;
+  root.querySelectorAll('[data-rail]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.rail;
+    if (k === 'chats') { state.vista = 'entregar'; state.texto = ''; renderizar(); }
+    else if (k === 'deudas') { state.vista = 'deuda'; state.texto = ''; renderizar(); }
+    else if (k === 'calc') abrirCalculadora(state.clienteId !== null ? datos().clientes.find((c) => c.id === state.clienteId) : null);
+    else if (k === 'recargar') document.getElementById('btnRecargar').click();
+  }));
   const side = root.querySelector('#waSide'), main = root.querySelector('#waMain');
   renderizarPrincipal(side);
   if (enChat) renderizarCliente(main);
   else main.innerHTML = '<div class="wa-vacio"><div class="wa-vacio__ico">🖨️</div><h2>PrintCRM Web</h2><p>Elige un cliente para ver sus pedidos, sus imágenes y cuánto debe.</p></div>';
   const nl = side.querySelector('#lista'); if (nl) nl.scrollTop = scrollLista;
-  if (!enChat) {
-    const fab = document.createElement('button');
-    fab.type = 'button'; fab.className = 'wa-fab'; fab.title = 'Calculadora'; fab.textContent = '🧮';
-    fab.addEventListener('click', () => abrirCalculadora(null));
-    main.appendChild(fab);
-  }
 }
 
 // ---------- íconos SVG en lugar de emojis (se aplican solos a todo lo que aparece en pantalla) ----------

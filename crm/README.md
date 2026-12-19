@@ -65,3 +65,4 @@ Se necesita el botón **🔄 Recargar** para traer los cambios nuevos que la ext
 - El buscador es general: con texto busca en todos los clientes (nombre o número), sin importar el filtro.
 - Si buscas un número que no está en la lista, aparece el botón 💬 Ir a WhatsApp para abrir ese número.
 - Todos los emojis de la web se muestran como íconos SVG (se convierten solos, también en ventanas y avisos).
+- Barra lateral de íconos como WhatsApp Web (💬 Chats, 💰 Deudas, 🧮 Calculadora, 🔄 Recargar): en PC a la izquierda; en celular, barra inferior como la app.

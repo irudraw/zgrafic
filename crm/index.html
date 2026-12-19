@@ -669,6 +669,31 @@
   .wa-fab .ico svg { width: 26px; height: 26px; }
   .wa-cab__btn { color: #aebac1; display: inline-flex; align-items: center; }
   .wa-cab__btn .ico svg { width: 22px; height: 22px; }
+
+  /* Barra lateral de íconos (como WhatsApp Web) */
+  .wa-rail { width: 64px; flex: none; background: #202c33; border-right: 1px solid #2a3942; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 10px 0; }
+  .wa-rail__arriba, .wa-rail__abajo { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .wa-rail__btn { background: none; border: none; color: #aebac1; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; font-family: var(--pcrm-fuente); }
+  .wa-rail__ico { position: relative; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: background .15s; }
+  .wa-rail__ico .ico svg { width: 24px; height: 24px; }
+  .wa-rail__btn:hover .wa-rail__ico { background: #2a3942; }
+  .wa-rail__btn--on .wa-rail__ico { background: #374248; color: #e9edef; }
+  .wa-rail__et { display: none; font-size: 11px; }
+  .wa-rail__badge { position: absolute; top: -2px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #25d366; color: #0b141a; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .wa-rail__logo { width: 36px; height: 36px; border-radius: 50%; background: #374248; color: #aebac1; display: flex; align-items: center; justify-content: center; margin-top: 6px; }
+  .wa-rail__logo .ico svg { width: 20px; height: 20px; }
+  header.app-header #btnCalcGlobal, header.app-header #btnRecargar { display: none !important; }
+  @media (max-width: 820px) {
+    .wa-app { flex-direction: column; }
+    .wa-rail { order: 3; width: 100%; flex-direction: row; justify-content: space-around; padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); border-right: none; border-top: 1px solid #2a3942; }
+    .wa-rail__arriba, .wa-rail__abajo { flex-direction: row; gap: 4px; flex: 1; justify-content: space-around; }
+    .wa-rail__abajo .wa-rail__logo { display: none; }
+    .wa-rail__ico { width: 56px; height: 30px; border-radius: 16px; }
+    .wa-rail__et { display: block; }
+    .wa-app--chat .wa-rail { display: none; }
+    .wa-side, .wa-main { flex: 1; min-height: 0; }
+    .wa-app:not(.wa-app--chat) .wa-main { display: none; }
+  }
 </style>
 </head>
 <body>
