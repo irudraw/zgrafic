@@ -96,10 +96,19 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 #lado{width:60px}
 #lado div{white-space:normal;text-align:center;line-height:10px}
 #lado img,#lado i{width:23px;height:23px;line-height:23px;font-size:19px;flex:none}
-#aviso{width:94%;max-width:94%;white-space:normal;text-align:center;line-height:1.25}
+#aviso{white-space:pre-line !important;width:94%;max-width:94%;white-space:normal;text-align:center;line-height:1.25}
 #aviso .quien{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 #aviso .que{font-size:18px;color:#8a0f6b}
+#aviso.nivel{font-size:14px}
 #rescate h2 img.regalo{width:52px;height:52px;border-radius:0;background:none;object-fit:contain}
+#top5{width:48px;flex:none;display:flex;flex-direction:column;align-items:stretch;gap:4px;overflow:hidden}
+#top5 h4{font-size:10px;text-align:center;color:#ffe45c;line-height:12px}
+#top5 div{display:flex;flex-direction:column;align-items:center;background:#ffffff12;border:1px solid #ffffff30;border-radius:10px;padding:3px 1px;font-size:9px;font-weight:800;line-height:11px}
+#top5 div:first-of-type{border-color:#ffd84a;background:#ffd84a22}
+#top5 img,#top5 i{width:28px;height:28px;border-radius:50%;background:#fff3;object-fit:cover;font-style:normal;line-height:28px;text-align:center;font-size:13px}
+#top5 span{max-width:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top5 em{font-style:normal;color:#ffe45c}
+#top5 .vacio{opacity:.45}
 img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margin:0 3px}
 </style>
 </head>
@@ -116,6 +125,7 @@ img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margi
   <div class="barra" id="likes"><i></i><span></span></div>
   <div id="top"></div>
   <div id="medio">
+  <div id="top5"></div>
   <div id="zona"><canvas id="c"></canvas><div id="aviso"></div><div id="podio"></div><div id="rescate"></div></div>
   <div id="lado"></div>
   </div>
@@ -175,8 +185,65 @@ function regaloExtra(nombre, valor, imagen) {     // según sus monedas: fila, b
 }
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const azar = n => Math.floor(Math.random() * n);
-const meta = () => 8500 + (nivel - 1) * 500;   // sube este número para que ganar sea más difícil
-const pieza = (y = 0) => ({color: azar(Math.min(6, 4 + nivel)), esp:null, hielo:false, cadena:false, vida:1, piedra:false, dy:y});
+const meta = () => 8500 + (nivel - 1) * 150;   // sube este número para que ganar sea más difícil
+const pieza = (y = 0) => ({color: azar(5), esp:null, hielo:false, cadena:false, vida:1, piedra:false, dy:y});
+
+// ----- Caramelos nuevos: cada nivel trae uno; desde el nivel 6 vienen de a dos -----
+const NUEVOS = {
+  reloj:  {icono:'💣', nombre:'Bomba de tiempo', regla:'Rómpela antes de 0 o pierdes 2 movs', inicio:2, max:3},
+  choco:  {icono:'🍫', nombre:'Chocolate',       regla:'Crece si no combinas a su lado',      inicio:3, max:10},
+  cama:   {icono:'🎨', nombre:'Camaleón',        regla:'Cambia de color en cada jugada',      inicio:7, max:10},
+  oculto: {icono:'❓', nombre:'Misterio',        regla:'Combina a su lado para descubrirlo',  inicio:6, max:10},
+};
+function delNivel() {
+  const t = Object.keys(NUEVOS);
+  if (nivel < 2) return [];
+  return nivel < 6 ? [t[nivel - 2]] : [t[(nivel - 2) % 4], t[(nivel - 1) % 4]];
+}
+const normal = p => !p.piedra && !p.hielo && !p.cadena && !p.esp && !p.reloj && !p.cama && !p.oculto && p.color >= 0;
+let jugada = 0, chocoRoto = false;
+function poner_nuevo(tipo, n) {
+  const hay = alAzar(99, p => p[tipo]).length;
+  alAzar(Math.max(0, Math.min(n, NUEVOS[tipo].max - hay)), normal).forEach(([f, c]) => {
+    const p = G[f][c];
+    if (tipo === 'reloj') p.reloj = 10;
+    if (tipo === 'cama') p.cama = true;
+    if (tipo === 'oculto') { p.oculto = true; p.color = -2; }
+    if (tipo === 'choco') Object.assign(p, {piedra:true, choco:true, vida:1});
+    chispas(f, c, '#fff', 4);
+  });
+}
+function colorSinLinea(f, c) {                  // un color que no forme línea solo
+  const p = G[f][c], antes = p.color;
+  const libres = [...Array(5).keys()].filter(col => { p.color = col; return col !== antes && !grupos().some(g => g.some(x => x[0] === f && x[1] === c)); });
+  return libres.length ? libres[azar(libres.length)] : antes;
+}
+function sembrar() {
+  jugada = 0;
+  for (const t of delNivel()) poner_nuevo(t, NUEVOS[t].inicio);
+}
+function presentarNivel() {
+  const t = delNivel();
+  if (!t.length) return;
+  avisar(`NIVEL ${nivel}\n` + t.map(k => `${NUEVOS[k].icono} ${NUEVOS[k].nombre}: ${NUEVOS[k].regla}`).join('\n'), 5000);
+  $('aviso').classList.add('nivel');
+}
+function trasJugada() {                         // se llama después de cada movimiento propio
+  jugada++;
+  G.forEach((fila, f) => fila.forEach((p, c) => {
+    if (p.reloj && --p.reloj <= 0) { p.reloj = 0; onda(f, c, '#ff3b30'); sonido('boom'); quitar('movs', 2); }
+    if (p.cama && !p.hielo && !p.cadena) { p.color = colorSinLinea(f, c); chispas(f, c, COLORES[p.color], 3); }
+  }));
+  if (!chocoRoto) {
+    const hay = alAzar(99, p => p.choco).length;
+    if (hay && hay < NUEVOS.choco.max) {
+      const vecinas = alAzar(99, p => p.choco).flatMap(([f, c]) => [[f+1,c],[f-1,c],[f,c+1],[f,c-1]]).filter(([f, c]) => G[f]?.[c] && normal(G[f][c]));
+      if (vecinas.length) { const [f, c] = vecinas[azar(vecinas.length)]; Object.assign(G[f][c], {piedra:true, choco:true, vida:1}); chispas(f, c, '#7a4a21', 8); }
+    }
+  }
+  chocoRoto = false;
+  if (jugada % 6 === 0) for (const t of delNivel()) poner_nuevo(t, 1);
+}
 
 function tablero() {
   do {
@@ -192,6 +259,7 @@ function tablero() {
       }
     }
   } while (!jugadas().length);
+  sembrar();
 }
 
 // ----- Reglas -----
@@ -256,18 +324,22 @@ async function eliminar(celdas, poder, crear = []) {
   if (!poder)                                      // una combinación rompe las piedras vecinas
     for (const [f, c] of [...marca.values()])
       for (const [i, j] of [[1,0],[-1,0],[0,1],[0,-1]])
-        if (G[f+i]?.[c+j]?.piedra) agregar(f+i, c+j);
+      {
+        const v = G[f+i]?.[c+j];
+        if (v?.piedra) agregar(f+i, c+j);
+        else if (v?.oculto && !marca.has((f+i)*COLS + c+j)) { v.oculto = false; v.color = colorSinLinea(f+i, c+j); chispas(f+i, c+j, '#fff', 8); }
+      }
   const borrar = new Set();
   for (const [k, [f, c]] of marca) {
     const p = G[f][c];
     if (p.hielo && !poder) { p.hielo = false; chispas(f, c, '#cdf3ff', 8); }
     else if (p.cadena && !poder) { p.cadena = false; chispas(f, c, '#d8d8e8', 8); }
     else if (p.piedra && p.vida > 1) { p.vida--; chispas(f, c, '#c98a45', 8); }
-    else { borrar.add(k); p.muere = performance.now(); }
+    else { borrar.add(k); p.muere = performance.now(); if (p.choco) chocoRoto = true; }
   }
   for (const n of crear) {
     const [f, c] = n.pos, p = G[f][c];
-    borrar.delete(f*COLS+c); p.muere = 0; p.esp = n.esp; if (n.esp === 'arco') p.color = -1;
+    borrar.delete(f*COLS+c); p.muere = 0; p.reloj = 0; p.cama = false; p.esp = n.esp; if (n.esp === 'arco') p.color = -1;
     onda(f, c, '#fff');
   }
   const ganado = 20 * [...borrar].filter(x => { const [f, c] = marca.get(x); return !G[f][c].piedra; }).length;
@@ -338,6 +410,7 @@ async function mover(a, b) {
     await eliminar([pos], true);
   }
   await resolver([a, b]);
+  trasJugada();
 }
 
 // ----- Efectos de los regalos -----
@@ -396,6 +469,35 @@ function anotar(r) {
   d.total += r.valor; d.foto = r.foto || d.foto; lista.set(r.id, d);
   marcador();
 }
+// Acumulado de todo el live: no se borra al cambiar de nivel; se guarda 6 horas por si recargas
+const topLive = new Map();
+try {
+  const g = JSON.parse(localStorage.getItem('gemas-top'));
+  if (g && Date.now() - g.cuando < 6*3600e3) g.lista.forEach(([k, v]) => topLive.set(k, v));
+} catch {}
+function guardarTop() {
+  try { localStorage.setItem('gemas-top', JSON.stringify({cuando:Date.now(), lista:[...topLive].filter(([, v]) => !v.prueba)})); } catch {}
+}
+function sumarTop(id, usuario, foto, total, prueba) {
+  const d = topLive.get(id) || {usuario, total:0, prueba};
+  d.total += total; d.foto = foto || d.foto; topLive.set(id, d);
+  if (!prueba) guardarTop();
+  pintarTop();
+}
+function pintarTop() {
+  const top = [...topLive.values()].sort((a, b) => b.total - a.total).slice(0, 5);
+  const titulo = document.createElement('h4'); titulo.textContent = '👑 TOP';
+  $('top5').replaceChildren(titulo, ...[0, 1, 2, 3, 4].slice(0, Math.max(1, top.length)).map(i => {
+    const d = top[i], caja = document.createElement('div');
+    let cara = document.createElement('i'); cara.textContent = d ? [...d.usuario][0].toUpperCase() : '?';
+    if (d?.foto) { cara = new Image(); cara.src = d.foto; }
+    const nom = document.createElement('span'); nom.textContent = d ? d.usuario : '¡Tú!';
+    const val = document.createElement('em'); val.textContent = d ? `${['🥇','🥈','🥉','4º','5º'][i]} ${d.total}` : '💎';
+    if (!d) caja.className = 'vacio';
+    caja.append(cara, nom, val);
+    return caja;
+  }));
+}
 const mejores = lista => [...lista.values()].sort((a, b) => b.total - a.total).slice(0, 3);
 const crea = (tag, texto = '', clase = '') => { const e = document.createElement(tag); e.textContent = texto; e.className = clase; return e; };
 function marcador() {                       // textContent: los nombres de TikTok nunca se leen como código
@@ -411,7 +513,7 @@ async function podio(gano) {
     crea('h3', !top.length ? (gano ? '¡Lo lograste sin ayuda!' : 'Nadie saboteó esta vez') : gano ? 'Los que más ayudaron' : 'Los que te hicieron perder'));
   top.forEach((d, i) => {
     const fila = crea('div', '', 'puesto' + (i ? '' : ' oro') + (gano ? '' : ' mal'));
-    let foto = crea('i', d.usuario.slice(0, 1).toUpperCase());
+    let foto = crea('i', [...d.usuario][0].toUpperCase());
     if (d.foto) { foto = new Image(); foto.src = d.foto; }
     fila.style.animationDelay = .3 + i*.35 + 's';
     fila.append(crea('em', ['🥇','🥈','🥉'][i]), foto, crea('span', d.usuario), crea('b', '💎 ' + d.total));
@@ -433,7 +535,7 @@ function atrapar(tipo, n, color) {          // máximo 30 piezas atrapadas, para
 function bloquear(n, vida, color) {         // máximo 20 bloques
   const libres = 20 - alAzar(99, p => p.piedra).length;
   alAzar(Math.min(n, Math.max(0, libres)), p => !p.piedra).forEach(([f, c]) => {
-    Object.assign(G[f][c], {piedra:true, vida, hielo:false, cadena:false, esp:null, color:azar(4)}); chispas(f, c, color, 8);
+    Object.assign(G[f][c], {piedra:true, vida, choco:false, reloj:0, cama:false, oculto:false, hielo:false, cadena:false, esp:null, color:azar(4)}); chispas(f, c, color, 8);
   });
   sacudir(16);
 }
@@ -548,7 +650,7 @@ async function turno(accion) {
 async function revisarFin() {
   if (puntos >= meta()) {
     ['🎉','⭐','🏆'].forEach(lluvia); await podio(true);
-    nivel++; puntos = 0; movs = 40; tablero();
+    nivel++; puntos = 0; movs = 40; tablero(); presentarNivel();
   } else if (movs <= 0) {
     if (await esperarRescate()) return;           // alguien lo salvó
     await podio(false);
@@ -602,6 +704,7 @@ window.juego = {
     const g = info(nombre);
     if (clave && diamantes) g.valor = diamantes;
     if (clave && imagen && g.img !== imagen) { g.img = imagen; pintarLado(); }
+    sumarTop(id, usuario, foto, g.valor * cantidad, !diamantes);
     for (let i = 0; i < Math.min(cantidad, 10) && cola.length < 40; i++) cola.push({nombre, usuario, id, foto, valor: g.valor * (i === Math.min(cantidad, 10) - 1 ? cantidad - i : 1)});
   },
   likes(n = 1) {
@@ -637,6 +740,7 @@ function conectarTikTok(dir) {
 // ----- Pantalla -----
 function ocultarPruebas(si) {                   // durante el live no se ve el botón de pruebas
   $('bPruebas').style.display = si ? 'none' : '';
+  if (si) { topLive.forEach((v, k) => v.prueba && topLive.delete(k)); pintarTop(); }   // fuera los de prueba
   if (si) $('pruebas').classList.remove('ver');
 }
 function iconoReal(g) {                         // la imagen del regalo; si no carga, su emoji
@@ -653,7 +757,7 @@ function avisarRegalo(usuario, g) {             // nombre arriba y, completo, lo
 let tAviso;
 function avisar(t, ms = 1600) {
   if ($('podio').classList.contains('ver')) return;
-  const a = $('aviso'); a.textContent = t; a.classList.add('ver');
+  const a = $('aviso'); a.classList.remove('nivel'); a.textContent = t; a.classList.add('ver');
   clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('ver'), ms);
 }
 function hud() {
@@ -833,7 +937,26 @@ function dibujar(ahora = performance.now()) {
       ctx.fillStyle = '#a8662b'; ctx.strokeStyle = '#5c3210'; ctx.lineWidth = T*.08;
       ctx.beginPath(); ctx.roundRect(-T*.4, -T*.4, T*.8, T*.8, T*.1); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-T*.36, -T*.36); ctx.lineTo(T*.36, T*.36); ctx.moveTo(T*.36, -T*.36); ctx.lineTo(-T*.36, T*.36); ctx.stroke();
+    } else if (p.choco) {                         // chocolate
+      ctx.fillStyle = '#6b3a17'; ctx.strokeStyle = '#3d1f0a'; ctx.lineWidth = T*.06;
+      ctx.beginPath(); ctx.roundRect(-T*.41, -T*.41, T*.82, T*.82, T*.14); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#8a5128';
+      for (const x of [-.31, .04]) for (const y of [-.31, .04]) { ctx.beginPath(); ctx.roundRect(x*T, y*T, T*.27, T*.27, T*.05); ctx.fill(); }
+    } else if (p.oculto) {                        // misterio
+      ctx.fillStyle = '#2b2350'; ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = T*.05;
+      ctx.beginPath(); ctx.arc(0, 0, T*.39, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `900 ${T*.5}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, T*.03);
     } else ctx.drawImage(dulce(p.piedra ? 'piedra' : p.color), -T/2, -T/2, T, T);
+    if (p.cama) {                                 // camaleón: aro de colores que gira
+      ctx.lineWidth = T*.09;
+      COLORES.forEach((col, i) => { ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(0, 0, T*.42, ahora/500 + i*Math.PI/3, ahora/500 + (i+1)*Math.PI/3); ctx.stroke(); });
+    }
+    if (p.reloj) {                                // bomba de tiempo: las jugadas que le quedan
+      const urge = p.reloj <= 3;
+      ctx.fillStyle = urge && Math.sin(ahora/90) > 0 ? '#ff3b30' : '#111'; ctx.strokeStyle = '#fff'; ctx.lineWidth = T*.05;
+      ctx.beginPath(); ctx.arc(0, 0, T*.26, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `900 ${T*.36}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.reloj, 0, T*.02);
+    }
     // brillo ocasional: una franja de luz cruza el dulce y suelta una estrellita
     if (!p.proxBrillo) p.proxBrillo = ahora + Math.random()*14000;
     const b = (ahora - p.proxBrillo) / 650;
@@ -963,7 +1086,7 @@ bt.onclick = () => {
 };
 $('pruebas').append(bt);
 conectarTikTok(leer());
-tablero(); hud(); marcador(); ajustar(); dibujar();
+tablero(); hud(); marcador(); pintarTop(); ajustar(); dibujar();
 </script>
 </body>
 </html>
