@@ -105,17 +105,18 @@ button.activo{background:linear-gradient(#ffe45c,#ff9d1e)}
 </div>
 <script>
 // ===== CONFIGURACIÓN: cambia aquí qué regalo activa cada efecto =====
+const ICONOS = '../../tiktok/images/';   // carpeta de tus iconos
 const REGALOS = {
-  'Rose':          {corto:'Fila', img:'iconos/rose.png', valor:1, efecto:'fila',    icono:'🌹', texto:'rompe una fila'},
-  'Finger Heart':  {corto:'Bomba', img:'iconos/finger-heart.png', valor:5, efecto:'bomba',   icono:'🫰', texto:'bomba 3x3'},
-  'Doughnut':      {corto:'Color', img:'iconos/doughnut.png', valor:30, efecto:'color',   icono:'🍩', texto:'borra un color'},
-  'Perfume':       {corto:'+5 mov', img:'iconos/perfume.png', valor:20, efecto:'movs',    icono:'🧴', texto:'+5 movimientos'},
-  'Ice Cream Cone':{corto:'Hielo', img:'iconos/ice-cream-cone.png', valor:1, efecto:'hielo',   icono:'🍦', texto:'congela 14 piezas y -1 movimiento', malo:true},
-  'GG':            {corto:'Piedras', img:'iconos/gg.png', valor:1, efecto:'piedra',  icono:'🎮', texto:'piedras y -200 puntos', malo:true},
-  'TikTok':        {corto:'-3 mov', img:'iconos/tiktok.png', valor:1, efecto:'mezclar', icono:'🎵', texto:'-3 movimientos y mezcla', malo:true},
-  'Heart Me':      {corto:'Cadenas', img:'iconos/heart-me.png', valor:1, efecto:'cadenas', icono:'⛓️', texto:'encadena 14 piezas y -1 movimiento', malo:true},
-  'Mic':           {corto:'Cajas', img:'iconos/mic.png', valor:5, efecto:'cajas',   icono:'📦', texto:'6 cajas dobles y -2 movimientos', malo:true},
-  'Panda':         {corto:'Apaga', img:'iconos/panda.png', valor:5, efecto:'apagar',  icono:'🐼', texto:'quita especiales y -400 puntos', malo:true},
+  'Rose':          {corto:'Fila', img:ICONOS+'rosa.webp', alias:'Rosa', valor:1, efecto:'fila',    icono:'🌹', texto:'rompe una fila'},
+  'Finger Heart':  {corto:'Bomba', img:ICONOS+'corazon_coreano.webp', alias:'Corazón coreano', valor:5, efecto:'bomba',   icono:'🫰', texto:'bomba 3x3'},
+  'Doughnut':      {corto:'Color', img:ICONOS+'rosquilla.webp', alias:'Rosquilla', valor:30, efecto:'color',   icono:'🍩', texto:'borra un color'},
+  'Perfume':       {corto:'+5 mov', img:ICONOS+'perfume.webp', valor:20, efecto:'movs',    icono:'🧴', texto:'+5 movimientos'},
+  'Ice Cream Cone':{corto:'Hielo', img:ICONOS+'cono_de_helado.webp', alias:'Cono de helado', valor:1, efecto:'hielo',   icono:'🍦', texto:'congela 14 piezas y -1 movimiento', malo:true},
+  'GG':            {corto:'Piedras', img:ICONOS+'gg.webp', valor:1, efecto:'piedra',  icono:'🎮', texto:'piedras y -200 puntos', malo:true},
+  'TikTok':        {corto:'-3 mov', img:ICONOS+'tiktok.webp', valor:1, efecto:'mezclar', icono:'🎵', texto:'-3 movimientos y mezcla', malo:true},
+  'Heart Me':      {corto:'Cadenas', img:ICONOS+'quiereme.webp', alias:'Quiéreme', valor:1, efecto:'cadenas', icono:'⛓️', texto:'encadena 14 piezas y -1 movimiento', malo:true},
+  'Mic':           {corto:'Cajas', img:ICONOS+'mic.png', valor:5, efecto:'cajas',   icono:'📦', texto:'6 cajas dobles y -2 movimientos', malo:true},
+  'Panda':         {corto:'Apaga', img:ICONOS+'panda.png', valor:5, efecto:'apagar',  icono:'🐼', texto:'quita especiales y -400 puntos', malo:true},
 };
 const COLS = 7, FILAS = 11, META_LIKES = 100;
 const COLORES = ['#ff2f5e','#ffc400','#22c55e','#1e9bff','#a84bff','#ff7a18'];
@@ -542,7 +543,9 @@ setInterval(() => {
 // ----- Entradas desde TikTok (la conexión llamará a estas dos funciones) -----
 window.juego = {
   regalo(nombre, usuario = 'Alguien', cantidad = 1, foto = '', imagen = '', diamantes = 0) {
-    const clave = Object.keys(REGALOS).find(k => k.toLowerCase() === String(nombre).toLowerCase());
+    // TikTok puede mandar el nombre en inglés o en español
+    const limpio = t => String(t).normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+    const clave = Object.keys(REGALOS).find(k => [k, REGALOS[k].alias].some(n => n && limpio(n) === limpio(nombre)));
     if (!clave) return avisar(`🎁 ${usuario}: ${nombre} (sin efecto)`, 3000);
     nombre = clave;
     if (diamantes) REGALOS[nombre].valor = diamantes;
