@@ -57,7 +57,11 @@ button.activo{background:linear-gradient(#ffe45c,#ff9d1e)}
 .puesto.mal{background:linear-gradient(#d0486c,#6d1a38)}
 .puesto em{font-style:normal;font-size:28px}
 .puesto img,.puesto i{width:40px;height:40px;border-radius:50%;background:#fff3;object-fit:cover;font-style:normal;line-height:40px;flex:none}
-.puesto span{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.puesto span{flex:1;min-width:0;text-align:left;font-size:15px;line-height:18px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.puesto b{flex:none;font-size:15px}
+.puesto{gap:6px}
+.puesto.oro{padding:13px 8px}
+.puesto em{font-size:22px}
 @keyframes entra{from{transform:scale(.2);opacity:0}}
 #medio{flex:1;min-height:0;display:flex;gap:6px}
 #medio #zona{min-width:0}
@@ -86,16 +90,27 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 #premios button:nth-child(2) svg{color:#ffd000}
 #premios button:nth-child(3) svg{color:#ff8ad8}
 #premios button.armado svg{color:inherit}
+#cabecera{padding-left:min(30vw,150px)}
+#cabecera .dato{min-width:0}
+#meta span{display:block;text-align:right;padding-right:8px}
+#lado{width:60px}
+#lado div{white-space:normal;text-align:center;line-height:10px}
+#lado img,#lado i{width:23px;height:23px;line-height:23px;font-size:19px;flex:none}
+#aviso{width:94%;max-width:94%;white-space:normal;text-align:center;line-height:1.25}
+#aviso .quien{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+#aviso .que{font-size:18px;color:#8a0f6b}
+#rescate h2 img.regalo{width:52px;height:52px;border-radius:0;background:none;object-fit:contain}
+img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margin:0 3px}
 </style>
 </head>
 <body>
 <div id="punto" style="position:fixed;z-index:20;left:2px;top:max(2px,env(safe-area-inset-top));font-size:8px;opacity:.6"></div>
 <button id="bFull" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
 <div id="app">
-  <div class="fila">
+  <div class="fila" id="cabecera">
     <div class="dato">NIVEL<b id="nivel">1</b></div>
     <div class="dato">PUNTOS<b id="puntos">0</b></div>
-    <div class="dato">MOVIMIENTOS<b id="movs">40</b></div>
+    <div class="dato">MOVS<b id="movs">40</b></div>
   </div>
   <div class="barra" id="meta"><i></i><span></span></div>
   <div class="barra" id="likes"><i></i><span></span></div>
@@ -117,18 +132,18 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 // ===== CONFIGURACIÓN: cambia aquí qué regalo activa cada efecto =====
 const ICONOS = '../../tiktok/images/';   // carpeta de tus iconos
 const REGALOS = {
-  'Rose':          {corto:'Fila', img:ICONOS+'rosa.webp', alias:'Rosa', valor:1, efecto:'fila',    icono:'🌹', texto:'rompe una fila'},
-  'Finger Heart':  {corto:'Bomba', img:ICONOS+'corazon_coreano.webp', alias:'Corazón coreano', valor:5, efecto:'bomba',   icono:'🫰', texto:'bomba 3x3'},
-  'Doughnut':      {corto:'Color', img:ICONOS+'rosquilla.webp', alias:'Rosquilla', valor:30, efecto:'color',   icono:'🍩', texto:'borra un color'},
-  'Perfume':       {corto:'+5 mov', img:ICONOS+'perfume.webp', valor:20, efecto:'movs',    icono:'🧴', texto:'+5 movimientos'},
-  'Ice Cream Cone':{corto:'Hielo', img:ICONOS+'cono_de_helado.webp', alias:'Cono de helado', valor:1, efecto:'hielo',   icono:'🍦', texto:'congela 14 piezas y -1 movimiento', malo:true},
-  'GG':            {corto:'Piedras', img:ICONOS+'gg.webp', valor:1, efecto:'piedra',  icono:'🎮', texto:'piedras y -200 puntos', malo:true},
-  'TikTok':        {corto:'-3 mov', img:ICONOS+'tiktok.webp', valor:1, efecto:'mezclar', icono:'🎵', texto:'-3 movimientos y mezcla', malo:true},
-  'Heart Me':      {corto:'Cadenas', img:ICONOS+'quiereme.webp', alias:'Quiéreme', valor:1, efecto:'cadenas', icono:'⛓️', texto:'encadena 14 piezas y -1 movimiento', malo:true},
-  'Mic':           {corto:'Cajas', img:ICONOS+'mic.png', valor:5, efecto:'cajas',   icono:'📦', texto:'6 cajas dobles y -2 movimientos', malo:true},
-  'Panda':         {corto:'Apaga', img:ICONOS+'panda.png', valor:5, efecto:'apagar',  icono:'🐼', texto:'quita especiales y -400 puntos', malo:true},
+  'Rose':          {corto:'Rompe fila', img:ICONOS+'rosa.webp', alias:'Rosa', valor:1, efecto:'fila',    icono:'🌹', texto:'rompe una fila'},
+  'Finger Heart':  {corto:'Bomba 3x3', img:ICONOS+'corazon_coreano.webp', alias:'Corazón coreano', valor:5, efecto:'bomba',   icono:'🫰', texto:'bomba 3x3'},
+  'Doughnut':      {corto:'Borra color', img:ICONOS+'rosquilla.webp', alias:'Rosquilla', valor:30, efecto:'color',   icono:'🍩', texto:'borra un color'},
+  'Perfume':       {corto:'+5 movs', img:ICONOS+'perfume.webp', valor:20, efecto:'movs',    icono:'🧴', texto:'+5 movimientos'},
+  'Ice Cream Cone':{corto:'Congela piezas', img:ICONOS+'cono_de_helado.webp', alias:'Cono de helado', valor:1, efecto:'hielo',   icono:'🍦', texto:'congela 14 piezas y -1 movimiento', malo:true},
+  'GG':            {corto:'Piedras -200 pts', img:ICONOS+'gg.webp', valor:1, efecto:'piedra',  icono:'🎮', texto:'piedras y -200 puntos', malo:true},
+  'TikTok':        {corto:'-3 movs', img:ICONOS+'tiktok.webp', valor:1, efecto:'mezclar', icono:'🎵', texto:'-3 movimientos y mezcla', malo:true},
+  'Heart Me':      {corto:'Encadena piezas', img:ICONOS+'quiereme.webp', alias:'Quiéreme', valor:1, efecto:'cadenas', icono:'⛓️', texto:'encadena 14 piezas y -1 movimiento', malo:true},
+  'Mic':           {corto:'Cajas -2 movs', img:ICONOS+'mic.png', valor:5, efecto:'cajas',   icono:'📦', texto:'6 cajas dobles y -2 movimientos', malo:true},
+  'Dedos divinos': {corto:'Quita especiales', img:ICONOS+'dedos_divinos.webp', alias:'Dedos divino', valor:10, efecto:'apagar',  icono:'🤞', texto:'quita especiales y -400 puntos', malo:true},
 };
-const COLS = 7, FILAS = 11, META_LIKES = 100;
+const COLS = 7, FILAS = 11, META_LIKES = 500;
 const COLORES = ['#ff2f5e','#ffc400','#22c55e','#1e9bff','#a84bff','#ff7a18'];
 
 const $ = id => document.getElementById(id);
@@ -137,6 +152,27 @@ let T = 40, G = [], sel = null, auto = false, ocupado = false;
 let ultimoToque = performance.now();
 let nivel = 1, puntos = 0, movs = 40, likes = 0;
 const cola = [];
+const EXTRA = {};                                 // regalos sin configurar: siempre ayudan
+const info = n => REGALOS[n] || EXTRA[n];
+function nombreLimpio(n) {                        // letras raras a normales y sin adornos
+  const mayus = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ';
+  const normal = [...String(n).normalize('NFKC')].map(c => {
+    const i = mayus.indexOf(c), u = c.codePointAt(0);
+    if (i >= 0 && c !== 'x') return String.fromCharCode(65 + i);
+    for (const base of [0x1F130, 0x1F150, 0x1F170]) if (u >= base && u < base + 26) return String.fromCharCode(65 + u - base);   // 🅰 🅱 en cajita
+    return c;
+  }).join('');
+  const t = normal.replace(/[^A-Za-z0-9À-ÖØ-öø-ÿ _.\-]/g, '').replace(/\s+/g, ' ').replace(/^[ _.\-]+|[ _.\-]+$/g, '');
+  const letras = x => (x.match(/[\p{L}\p{N}]/gu) || []).length;
+  // si al limpiar se pierde mucho (solo iconos, otro alfabeto), se deja tal como lo escribió
+  if (letras(t) >= 2 && letras(t) >= letras(normal) * .6) return t;
+  return String(n).trim() || 'Alguien';
+}
+function regaloExtra(nombre, valor, imagen) {     // según sus monedas: fila, bomba o color
+  const [efecto, icono, texto] = valor >= 30 ? ['color', '🌈', 'borra un color'] : valor >= 5 ? ['bomba', '💣', 'bomba 3x3'] : ['fila', '⚡', 'rompe una fila'];
+  EXTRA[nombre] = {img:imagen, valor, efecto, icono, texto:`¡Gracias! ${texto}`, malo:false};
+  return nombre;
+}
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const azar = n => Math.floor(Math.random() * n);
 const meta = () => 8500 + (nivel - 1) * 500;   // sube este número para que ganar sea más difícil
@@ -345,7 +381,7 @@ const EFECTOS = {
       }
       p.esp = null; n++; onda(f, c, '#8a3ffc'); chispas(f, c, '#8a3ffc', 6);
     }));
-    texto(n ? `¡${n} especiales apagadas!` : 'No había especiales', T*COLS/2, T*FILAS*.65, T*.6, 1500);
+    texto(n ? `¡${n} especiales apagadas!` : 'No había especiales', T*COLS/2, T*FILAS*.45, T*.6, 1500);
     quitar('puntos', 400); sacudir(14);
   },
   async mezclar() { quitar('movs', 3); sacudir(16); await barajar(); },
@@ -355,9 +391,9 @@ const EFECTOS = {
 // ----- Ranking de la partida -----
 const ayuda = new Map(), contra = new Map();
 function anotar(r) {
-  const lista = REGALOS[r.nombre].malo ? contra : ayuda;
-  const d = lista.get(r.usuario) || {usuario:r.usuario, total:0};
-  d.total += r.valor; d.foto = r.foto || d.foto; lista.set(r.usuario, d);
+  const lista = info(r.nombre).malo ? contra : ayuda;
+  const d = lista.get(r.id) || {usuario:r.usuario, total:0};
+  d.total += r.valor; d.foto = r.foto || d.foto; lista.set(r.id, d);
   marcador();
 }
 const mejores = lista => [...lista.values()].sort((a, b) => b.total - a.total).slice(0, 3);
@@ -382,6 +418,7 @@ async function podio(gano) {
     p.append(fila);
   });
   if (gano) p.append(crea('h3', '🎁 Ganaste: ' + darPremios().map(x => `${x.icono} ${x.texto}`).join(' + ')));
+  $('aviso').classList.remove('ver');
   p.classList.add('ver'); sonido(gano ? 'regalo' : 'malo');
   if (gano) for (let i = 0; i < 5; i++) setTimeout(() => fuegos(), i*500);
   await espera(7000);
@@ -424,18 +461,20 @@ const ESPERA_RESCATE = 20;                      // segundos para que envíen reg
 async function esperarRescate() {
   const caja = $('rescate');
   const reloj = crea('b');
-  const ayudas = Object.values(REGALOS).filter(g => !g.malo).map(g => g.icono).join(' ');
-  caja.replaceChildren(crea('h2', '💥 ¡SIN MOVIMIENTOS!'), reloj, crea('p', 'Envía un regalo de ayuda para salvarlo'), crea('h2', ayudas));
+  const ayudas = crea('h2'), taps = crea('p');
+  ayudas.append(...Object.values(REGALOS).filter(g => !g.malo).map(iconoReal));
+  caja.replaceChildren(crea('h2', '💥 ¡SIN MOVIMIENTOS!'), reloj, crea('p', 'Envía un regalo de ayuda'), ayudas, crea('h3', '❤️ ¡o den taps a la pantalla!'), taps);
   caja.className = 'ver'; sonido('malo');
   const fin = Date.now() + ESPERA_RESCATE * 1000;
   while (Date.now() < fin) {
     reloj.textContent = Math.ceil((fin - Date.now()) / 1000);
-    const i = cola.findIndex(r => !REGALOS[r.nombre].malo);
+    taps.textContent = `Faltan ${META_LIKES - likes} taps`;
+    const i = cola.findIndex(r => !info(r.nombre).malo);
     if (i >= 0 || movs > 0) {
       let quien = 'LOS LIKES', icono = '❤️', foto = '';
       if (i >= 0) {
         const [r] = cola.splice(i, 1); cola.unshift(r);           // su regalo se aplica primero
-        const g = REGALOS[r.nombre];
+        const g = info(r.nombre);
         quien = r.usuario; icono = g.icono; foto = r.foto;
         if (g.efecto !== 'movs') movs += 5;
       }
@@ -540,9 +579,9 @@ async function jugarHumano() {
 setInterval(() => {
   if (ocupado) return;
   if (cola.length) {
-    const r = cola.shift(), g = REGALOS[r.nombre];
+    const r = cola.shift(), g = info(r.nombre);
     anotar(r);
-    avisar(`${g.icono} ${r.usuario}: ${g.texto}`);
+    avisarRegalo(r.usuario, g);
     sonido(g.malo ? 'malo' : 'regalo'); lluvia(g.icono);
     turno(async () => { await espera(350); await EFECTOS[g.efecto](); });
   } else if (movs <= 0) {
@@ -558,15 +597,16 @@ window.juego = {
     // TikTok puede mandar el nombre en inglés o en español
     const limpio = t => String(t).normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
     const clave = Object.keys(REGALOS).find(k => [k, REGALOS[k].alias].some(n => n && limpio(n) === limpio(nombre)));
-    if (!clave) return avisar(`🎁 ${usuario}: ${nombre} (sin efecto)`, 3000);
-    nombre = clave;
-    if (diamantes) REGALOS[nombre].valor = diamantes;
-    if (imagen && REGALOS[nombre].img !== imagen) { REGALOS[nombre].img = imagen; pintarLado(); }
-    for (let i = 0; i < Math.min(cantidad, 10) && cola.length < 40; i++) cola.push({nombre, usuario, foto, valor: REGALOS[nombre].valor * (i === Math.min(cantidad, 10) - 1 ? cantidad - i : 1)});
+    const id = usuario; usuario = nombreLimpio(usuario);
+    nombre = clave || regaloExtra(nombre, diamantes || 1, imagen);
+    const g = info(nombre);
+    if (clave && diamantes) g.valor = diamantes;
+    if (clave && imagen && g.img !== imagen) { g.img = imagen; pintarLado(); }
+    for (let i = 0; i < Math.min(cantidad, 10) && cola.length < 40; i++) cola.push({nombre, usuario, id, foto, valor: g.valor * (i === Math.min(cantidad, 10) - 1 ? cantidad - i : 1)});
   },
   likes(n = 1) {
     likes += n;
-    while (likes >= META_LIKES) { likes -= META_LIKES; movs += 3; avisar('❤️ ¡Likes completos! +3 movimientos'); }
+    while (likes >= META_LIKES) { likes -= META_LIKES; movs += 3; avisar('❤️ ¡Taps completos! +3 movimientos'); }
     hud();
   },
 };
@@ -586,16 +626,33 @@ function conectarTikTok(dir) {
     if (d.tipo === 'likes') juego.likes(d.n);
     if (d.tipo === 'estado') {
       punto.textContent = d.conectado ? '🟢' : '🟡';
+      ocultarPruebas(d.conectado);
       if (d.detalle !== antes) avisar(d.detalle, 4000);
       antes = d.detalle;
     }
   };
-  enlace.onclose = () => { punto.textContent = '🔴'; reintento = setTimeout(() => conectarTikTok(dir), 5000); };
+  enlace.onclose = () => { ocultarPruebas(false); punto.textContent = '🔴'; reintento = setTimeout(() => conectarTikTok(dir), 5000); };
 }
 
 // ----- Pantalla -----
+function ocultarPruebas(si) {                   // durante el live no se ve el botón de pruebas
+  $('bPruebas').style.display = si ? 'none' : '';
+  if (si) $('pruebas').classList.remove('ver');
+}
+function iconoReal(g) {                         // la imagen del regalo; si no carga, su emoji
+  const foto = new Image(); foto.className = 'regalo'; foto.alt = g.icono;
+  foto.onerror = () => foto.replaceWith(g.icono); foto.src = g.img;
+  return foto;
+}
+function avisarRegalo(usuario, g) {             // nombre arriba y, completo, lo que hace
+  avisar('', 2200);
+  const quien = crea('p', usuario, 'quien'), que = crea('p', '', 'que');
+  que.append(iconoReal(g), ' ' + g.texto);
+  $('aviso').append(quien, que);
+}
 let tAviso;
 function avisar(t, ms = 1600) {
+  if ($('podio').classList.contains('ver')) return;
   const a = $('aviso'); a.textContent = t; a.classList.add('ver');
   clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('ver'), ms);
 }
@@ -604,7 +661,7 @@ function hud() {
   $('meta').firstChild.style.width = Math.min(100, puntos / meta() * 100) + '%';
   $('meta').lastChild.textContent = `Meta: ${puntos} / ${meta()}`;
   $('likes').firstChild.style.width = likes / META_LIKES * 100 + '%';
-  $('likes').lastChild.textContent = `❤️ ${likes} / ${META_LIKES} likes = +3 movimientos`;
+  $('likes').lastChild.textContent = `❤️ ¡Den taps! ${likes} / ${META_LIKES} = +3 movimientos`;
 }
 function ajustar() {
   const z = $('zona');
