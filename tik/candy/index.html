@@ -72,9 +72,14 @@ button.activo{background:linear-gradient(#ffe45c,#ff9d1e)}
 #rescate img,#rescate i{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#fff3;font-style:normal;font-size:40px;line-height:72px}
 #rescate.salvado{border-color:#3ddc84;background:#0b3e28f0}
 #bFull{position:fixed;z-index:20;top:max(2px,env(safe-area-inset-top));right:2px;width:34px;height:34px;flex:none;padding:0;background:none;box-shadow:none;font-size:18px;opacity:.18}
+#premios{display:flex;gap:6px}
+#premios button{padding:5px 4px;font-size:12px}
+#premios button:disabled{opacity:.3;transform:none}
+#premios button.armado{background:linear-gradient(#ffe45c,#ff9d1e);color:#1a1033}
 </style>
 </head>
 <body>
+<div id="punto" style="position:fixed;z-index:20;left:2px;top:max(2px,env(safe-area-inset-top));font-size:8px;opacity:.6"></div>
 <button id="bFull" aria-label="Pantalla completa">⛶</button>
 <div id="app">
   <div class="fila">
@@ -89,6 +94,7 @@ button.activo{background:linear-gradient(#ffe45c,#ff9d1e)}
   <div id="zona"><canvas id="c"></canvas><div id="aviso"></div><div id="podio"></div><div id="rescate"></div></div>
   <div id="lado"></div>
   </div>
+  <div id="premios"></div>
   <div class="fila">
     <button id="bManual" class="activo">✋ Juego yo</button>
     <button id="bAuto">🤖 Automático</button>
@@ -364,6 +370,7 @@ async function podio(gano) {
     fila.append(crea('em', ['🥇','🥈','🥉'][i]), foto, crea('span', d.usuario), crea('b', '💎 ' + d.total));
     p.append(fila);
   });
+  if (gano) p.append(crea('h3', '🎁 Ganaste: ' + darPremios().map(x => `${x.icono} ${x.texto}`).join(' + ')));
   p.classList.add('ver'); sonido(gano ? 'regalo' : 'malo');
   if (gano) for (let i = 0; i < 5; i++) setTimeout(() => fuegos(), i*500);
   await espera(7000);
@@ -434,6 +441,43 @@ async function esperarRescate() {
   return false;
 }
 
+// ----- Premios: piezas especiales que se ganan al superar un nivel y se activan a mano -----
+const PREMIOS = {h:{icono:'⚡', texto:'Rayo'}, bomba:{icono:'💣', texto:'Bomba'}, arco:{icono:'🌈', texto:'Arcoíris'}};
+const inventario = {h:0, bomba:0, arco:0};
+let armado = null;                              // premio elegido, esperando que toques una pieza
+function pintarPremios() {
+  $('premios').replaceChildren(...Object.entries(PREMIOS).map(([tipo, p]) => {
+    const b = crea('button', `${p.icono} ${p.texto} x${inventario[tipo]}`, armado === tipo ? 'armado' : '');
+    b.disabled = !inventario[tipo];
+    b.onclick = () => {
+      if (auto) {                               // en automático se lanza en un lugar al azar
+        const [x] = alAzar(1, q => !q.piedra && q.color >= 0 && !q.esp);
+        if (x) usarPremio(tipo, x);
+        return;
+      }
+      armado = armado === tipo ? null : tipo; sel = null; pintarPremios();
+      if (armado) avisar('Toca una pieza para activarlo', 2500);
+    };
+    return b;
+  }));
+}
+function darPremios() {                         // 2 premios por nivel; el arcoíris sale menos
+  return [0, 1].map(() => {
+    const n = Math.random(), tipo = n < .45 ? 'h' : n < .8 ? 'bomba' : 'arco';
+    inventario[tipo]++; pintarPremios();
+    return PREMIOS[tipo];
+  });
+}
+function usarPremio(tipo, [f, c]) {
+  const p = G[f]?.[c];
+  if (ocupado || movs <= 0 || !inventario[tipo] || !p) return;
+  if (p.piedra || p.color < 0 || p.esp) return avisar('Elige una pieza normal', 1500);
+  inventario[tipo]--; armado = null; pintarPremios();
+  p.esp = tipo === 'h' && Math.random() < .5 ? 'v' : tipo;
+  if (tipo === 'arco') { p.objetivo = p.color; p.color = -1; }
+  turno(async () => { sonido('regalo'); await espera(350); await eliminar([[f, c]], true); });
+}
+
 // ----- Bucle principal: hace una sola cosa a la vez -----
 async function turno(accion) {
   ocupado = true; sel = null;
@@ -461,7 +505,25 @@ async function revisarFin() {
   hud();
 }
 
-let ultimoAuto = 0;
+// ----- Modo automático "humano": piensa, duda y marca la pieza antes de moverla -----
+let proximoAuto = 0;
+const entre = (a, b) => a + Math.random() * (b - a);
+// casi siempre reacciona rápido; a veces se queda pensando
+const pausaHumana = () => Math.random() < .12 ? entre(1800, 3200) : entre(250, 1100);
+async function jugarHumano() {
+  const j = jugadas().sort((x, y) => y.n - x.n);
+  if (!j.length) return;
+  const m = j[Math.random() < .6 ? 0 : azar(j.length)];       // no siempre ve la mejor jugada
+  await espera(entre(150, 500));
+  if (Math.random() < .25) {                                   // duda: marca otra pieza y se arrepiente
+    sel = j[azar(j.length)].a; await espera(entre(350, 700)); sel = null; await espera(entre(150, 400));
+  }
+  if (!auto) return;
+  sel = m.a;                                                   // marca la pieza antes de moverla
+  await espera(entre(250, 550));
+  sel = null;
+  if (auto) await mover(m.a, m.b);
+}
 setInterval(() => {
   if (ocupado) return;
   if (cola.length) {
@@ -472,18 +534,18 @@ setInterval(() => {
     turno(async () => { await espera(350); await EFECTOS[g.efecto](); });
   } else if (movs <= 0) {
     turno(async () => {});
-  } else if (auto && Date.now() - ultimoAuto > 900) {
-    ultimoAuto = Date.now();
-    const j = jugadas().sort((x, y) => y.n - x.n);
-    const m = j[Math.random() < .6 ? 0 : azar(j.length)];
-    if (m) turno(() => mover(m.a, m.b));
+  } else if (auto && Date.now() > proximoAuto) {
+    turno(jugarHumano).then(() => proximoAuto = Date.now() + pausaHumana());
   }
 }, 100);
 
 // ----- Entradas desde TikTok (la conexión llamará a estas dos funciones) -----
 window.juego = {
-  regalo(nombre, usuario = 'Alguien', cantidad = 1, foto = '', imagen = '') {
-    if (!Object.hasOwn(REGALOS, nombre)) return;
+  regalo(nombre, usuario = 'Alguien', cantidad = 1, foto = '', imagen = '', diamantes = 0) {
+    const clave = Object.keys(REGALOS).find(k => k.toLowerCase() === String(nombre).toLowerCase());
+    if (!clave) return avisar(`🎁 ${usuario}: ${nombre} (sin efecto)`, 3000);
+    nombre = clave;
+    if (diamantes) REGALOS[nombre].valor = diamantes;
     if (imagen && REGALOS[nombre].img !== imagen) { REGALOS[nombre].img = imagen; pintarLado(); }
     for (let i = 0; i < Math.min(cantidad, 10) && cola.length < 40; i++) cola.push({nombre, usuario, foto, valor: REGALOS[nombre].valor * (i === Math.min(cantidad, 10) - 1 ? cantidad - i : 1)});
   },
@@ -493,6 +555,27 @@ window.juego = {
     hud();
   },
 };
+
+// ----- Conexión con TikTok Live (a través de tu servidor) -----
+const leer = () => { try { return localStorage.getItem('gemas-servidor') || ''; } catch { return ''; } };
+let enlace, reintento;
+function conectarTikTok(dir) {
+  clearTimeout(reintento); if (enlace) { enlace.onclose = null; enlace.close(); }
+  if (!dir) return;
+  const punto = $('punto'); punto.textContent = '🟡'; let antes;
+  try { enlace = new WebSocket(dir.replace(/^http/, 'ws')); } catch { punto.textContent = '🔴'; return avisar('Dirección no válida'); }
+  enlace.onmessage = e => {
+    const d = JSON.parse(e.data);
+    if (d.tipo === 'regalo') juego.regalo(d.nombre, d.usuario, d.cantidad, d.foto, d.imagen, d.diamantes);
+    if (d.tipo === 'likes') juego.likes(d.n);
+    if (d.tipo === 'estado') {
+      punto.textContent = d.conectado ? '🟢' : '🟡';
+      if (d.detalle !== antes) avisar(d.detalle, 4000);
+      antes = d.detalle;
+    }
+  };
+  enlace.onclose = () => { punto.textContent = '🔴'; reintento = setTimeout(() => conectarTikTok(dir), 5000); };
+}
 
 // ----- Pantalla -----
 let tAviso;
@@ -678,6 +761,21 @@ function dibujar(ahora = performance.now()) {
       ctx.beginPath(); ctx.roundRect(-T*.4, -T*.4, T*.8, T*.8, T*.1); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-T*.36, -T*.36); ctx.lineTo(T*.36, T*.36); ctx.moveTo(T*.36, -T*.36); ctx.lineTo(-T*.36, T*.36); ctx.stroke();
     } else ctx.drawImage(dulce(p.piedra ? 'piedra' : p.color), -T/2, -T/2, T, T);
+    // brillo ocasional: una franja de luz cruza el dulce y suelta una estrellita
+    if (!p.proxBrillo) p.proxBrillo = ahora + Math.random()*14000;
+    const b = (ahora - p.proxBrillo) / 650;
+    if (b >= 1) p.proxBrillo = ahora + 6000 + Math.random()*14000;
+    else if (b >= 0 && !p.piedra && !p.muere && p.color >= 0) {
+      ctx.save();
+      forma(ctx, p.color, T*.38); ctx.clip();
+      ctx.globalCompositeOperation = 'lighter'; ctx.rotate(Math.PI/4);
+      const x = -T*.7 + b*T*1.4, luz = ctx.createLinearGradient(x - T*.18, 0, x + T*.18, 0);
+      luz.addColorStop(0, '#fff0'); luz.addColorStop(.5, '#ffffff60'); luz.addColorStop(1, '#fff0');
+      ctx.fillStyle = luz; ctx.fillRect(x - T*.18, -T*.7, T*.36, T*1.4);
+      ctx.restore();
+      ctx.save(); ctx.translate(T*.17, -T*.2); ctx.rotate(b*2); ctx.fillStyle = '#fff'; ctx.globalAlpha = .7;
+      estrella(T*.12*Math.sin(b*Math.PI)); ctx.restore();
+    }
     if (p.muere) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#ffffff99'; ctx.beginPath(); ctx.arc(0, 0, T*.3, 0, 7); ctx.fill(); }
     if (p.esp === 'h' || p.esp === 'v') {        // rayado
       if (p.esp === 'v') ctx.rotate(Math.PI/2);
@@ -728,6 +826,7 @@ const intentar = (a, b) => {
 };
 cv.onpointerdown = e => {
   ultimoToque = performance.now();
+  if (armado) return usarPremio(armado, celda(e));
   if (auto || ocupado || movs <= 0) return;
   const x = celda(e);
   if (!G[x[0]]?.[x[1]]) return;
@@ -747,7 +846,7 @@ cv.onpointerup = cv.onpointercancel = () => inicio = null;
 
 // ----- Botones -----
 function modo(a) {
-  auto = a; sel = null;
+  auto = a; sel = null; proximoAuto = 0;
   $('bAuto').classList.toggle('activo', a); $('bManual').classList.toggle('activo', !a);
 }
 $('bManual').onclick = () => modo(false);
@@ -781,6 +880,16 @@ function pintarLado() {
   }));
 }
 pintarLado();
+pintarPremios(); const bt = crea('button', '🔌 Conectar TikTok');
+bt.onclick = () => {
+  const dir = prompt('Dirección de tu servidor (https://...)', leer());
+  if (dir === null) return;
+  const limpia = dir.trim() && (/^(https?|wss?):/.test(dir.trim()) ? dir.trim() : 'https://' + dir.trim());
+  try { localStorage.setItem('gemas-servidor', limpia); } catch {}
+  conectarTikTok(limpia);
+};
+$('pruebas').append(bt);
+conectarTikTok(leer());
 tablero(); hud(); marcador(); ajustar(); dibujar();
 </script>
 </body>
