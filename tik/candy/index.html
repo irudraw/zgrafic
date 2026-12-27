@@ -467,16 +467,26 @@ function anotar(r) {
   const lista = info(r.nombre).malo ? contra : ayuda;
   const d = lista.get(r.id) || {usuario:r.usuario, total:0};
   d.total += r.valor; d.foto = r.foto || d.foto; lista.set(r.id, d);
+  // los cuadros de arriba acumulan todo el live (el podio sigue siendo por nivel)
+  const live = info(r.nombre).malo ? contraLive : ayudaLive;
+  const t = live.get(r.id) || {usuario:r.usuario, total:0, prueba:r.prueba};
+  t.total += r.valor; live.set(r.id, t);
+  if (!r.prueba) guardarTop();
   marcador();
 }
 // Acumulado de todo el live: no se borra al cambiar de nivel; se guarda 6 horas por si recargas
-const topLive = new Map();
+const topLive = new Map(), ayudaLive = new Map(), contraLive = new Map();
 try {
   const g = JSON.parse(localStorage.getItem('gemas-top'));
-  if (g && Date.now() - g.cuando < 6*3600e3) g.lista.forEach(([k, v]) => topLive.set(k, v));
+  if (g && Date.now() - g.cuando < 6*3600e3) {
+    g.lista.forEach(([k, v]) => topLive.set(k, v));
+    (g.ayuda || []).forEach(([k, v]) => ayudaLive.set(k, v));
+    (g.contra || []).forEach(([k, v]) => contraLive.set(k, v));
+  }
 } catch {}
 function guardarTop() {
-  try { localStorage.setItem('gemas-top', JSON.stringify({cuando:Date.now(), lista:[...topLive].filter(([, v]) => !v.prueba)})); } catch {}
+  const reales = m => [...m].filter(([, v]) => !v.prueba);
+  try { localStorage.setItem('gemas-top', JSON.stringify({cuando:Date.now(), lista:reales(topLive), ayuda:reales(ayudaLive), contra:reales(contraLive)})); } catch {}
 }
 function sumarTop(id, usuario, foto, total, prueba) {
   const d = topLive.get(id) || {usuario, total:0, prueba};
@@ -501,7 +511,7 @@ function pintarTop() {
 const mejores = lista => [...lista.values()].sort((a, b) => b.total - a.total).slice(0, 3);
 const crea = (tag, texto = '', clase = '') => { const e = document.createElement(tag); e.textContent = texto; e.className = clase; return e; };
 function marcador() {                       // textContent: los nombres de TikTok nunca se leen como código
-  $('top').replaceChildren(...[['💚 Ayudan', ayuda], ['😈 En contra', contra]].map(([titulo, lista]) => {
+  $('top').replaceChildren(...[['💚 Ayudan', ayudaLive], ['😈 En contra', contraLive]].map(([titulo, lista]) => {
     const caja = crea('div');
     caja.append(crea('p', titulo), crea('p', mejores(lista).map((d, i) => `${'🥇🥈🥉'.slice(i*2, i*2+2)}${d.usuario}`).join('  ') || '—'));
     return caja;
@@ -705,7 +715,7 @@ window.juego = {
     if (clave && diamantes) g.valor = diamantes;
     if (clave && imagen && g.img !== imagen) { g.img = imagen; pintarLado(); }
     sumarTop(id, usuario, foto, g.valor * cantidad, !diamantes);
-    for (let i = 0; i < Math.min(cantidad, 10) && cola.length < 40; i++) cola.push({nombre, usuario, id, foto, valor: g.valor * (i === Math.min(cantidad, 10) - 1 ? cantidad - i : 1)});
+    for (let i = 0; i < Math.min(cantidad, 10) && cola.length < 40; i++) cola.push({nombre, usuario, id, foto, prueba:!diamantes, valor: g.valor * (i === Math.min(cantidad, 10) - 1 ? cantidad - i : 1)});
   },
   likes(n = 1) {
     likes += n;
@@ -740,7 +750,7 @@ function conectarTikTok(dir) {
 // ----- Pantalla -----
 function ocultarPruebas(si) {                   // durante el live no se ve el botón de pruebas
   $('bPruebas').style.display = si ? 'none' : '';
-  if (si) { topLive.forEach((v, k) => v.prueba && topLive.delete(k)); pintarTop(); }   // fuera los de prueba
+  if (si) { for (const m of [topLive, ayudaLive, contraLive]) m.forEach((v, k) => v.prueba && m.delete(k)); pintarTop(); marcador(); }   // fuera los de prueba
   if (si) $('pruebas').classList.remove('ver');
 }
 function iconoReal(g) {                         // la imagen del regalo; si no carga, su emoji
