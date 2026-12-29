@@ -122,40 +122,39 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 #aviso.nivel{font-size:14px}
 #rescate h2 img.regalo{width:52px;height:52px;border-radius:0;background:none;object-fit:contain}
 img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margin:0 3px}
-#escena{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden;visibility:hidden;--c:#ff2d55;--c2:#7a1cff;--t:3s}
-#escena>div{position:absolute}
+#escena{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden;visibility:hidden;--c:#ff2d55;--c2:#7a1cff;--t:2.6s;--w:min(68vw,300px);--arriba:calc(max(8px,env(safe-area-inset-top)) + 64px)}
+#escena>*{position:absolute}
 #escena.malo,#escena.bueno{visibility:visible}
 #escena.bueno{--c:#ffd84a;--c2:#2ad4ff}
-#escena .velo{inset:0;background:radial-gradient(circle at 50% 50%,transparent 0,#08021acc 70%);animation:velo var(--t) both}
-#escena .rayos{left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;background:repeating-conic-gradient(var(--c) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 42%);mask:radial-gradient(circle,#000 0,transparent 42%);animation:rayos var(--t) linear both}
-#escena .onda{left:50%;top:52%;width:80px;height:80px;margin:-40px;border-radius:50%;border:6px solid var(--c);box-shadow:0 0 24px var(--c),inset 0 0 24px var(--c2);animation:onda .9s .42s ease-out both}
-#escena .onda.o2{border-color:var(--c2);animation-delay:.62s}
-#escena .chispas{inset:0}
-#escena .chispas i{position:absolute;left:50%;top:52%;width:12px;height:12px;background:var(--c);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:vuela 1.3s .4s ease-out both}
-#escena .chispas i:nth-child(3n){background:var(--c2)}
-#escena .chispas i:nth-child(4n){background:#fff}
-#escena .actor{left:50%;top:50%;width:min(92vw,400px);height:min(92vw,400px);margin:calc(min(92vw,400px)/-2) 0 0 calc(min(92vw,400px)/-2)}
-#escena .actor i{display:block;width:100%;height:100%;background-repeat:no-repeat;background-size:800% 100%;filter:drop-shadow(0 0 18px var(--c)) drop-shadow(0 14px 14px #000b);animation:cuadros .72s steps(8) infinite}
-#escena.p2 .actor,#escena.p3 .actor{scale:.86}
-#escena.p3 .actor{scale:.76}
-#escena .cartel{left:4%;right:4%;top:72%;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:18px;background:linear-gradient(90deg,#14082cf5,#2b1050f5);border:3px solid var(--c);box-shadow:0 0 22px var(--c);animation:cartel var(--t) both}
-#escena .cartel img{width:48px;height:48px;border-radius:50%;border:2px solid var(--c);object-fit:cover;flex:none}
-#escena .cartel p{flex:1;min-width:0;text-align:center;line-height:20px;overflow-wrap:anywhere}
-#escena .cartel b{display:block;font-size:19px;color:#fff}
-#escena .cartel span{font-size:13px;font-weight:800;color:var(--c)}
-#escena .flash{inset:0;background:var(--c);opacity:0;animation:flash .45s .42s both}
+#escena .velo{inset:0;background:linear-gradient(#08021acc,#08021a55 55%,transparent 80%)}
+#escena .rayos{left:50%;top:calc(var(--arriba) + 96px + var(--w)/2);width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(var(--c) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 30%);mask:radial-gradient(circle,#000 0,transparent 30%)}
+/* el cartel va arriba y el personaje siempre debajo: nunca tapa el nombre */
+#escena .cartel{z-index:3;left:3%;right:3%;top:var(--arriba);height:88px;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:18px;background:linear-gradient(90deg,#14082c,#2b1050);border:3px solid var(--c);box-shadow:0 0 18px var(--c)}
+#escena .cartel img{width:50px;height:50px;border-radius:50%;border:2px solid var(--c);object-fit:cover;flex:none}
+#escena .cartel p{flex:1;min-width:0;text-align:center;line-height:18px}
+#escena .cartel b{display:block;font-size:19px;line-height:22px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#escena .cartel span{display:block;font-size:12px;font-weight:800;color:var(--c)}
+#escena .cartel em{display:block;font-size:13px;font-weight:900;font-style:normal;color:#fff;margin-top:2px}
+#escena .cartel em img{width:20px;height:20px;border:0;border-radius:0;vertical-align:-5px;object-fit:contain}
+#escena .actor{left:50%;top:calc(var(--arriba) + 96px);width:var(--w);height:var(--w);margin-left:calc(var(--w)/-2);transform-origin:50% 80%}
+#escena .actor i{display:block;width:100%;height:100%;background-repeat:no-repeat;background-size:800% 100%;filter:drop-shadow(0 0 14px var(--c)) drop-shadow(0 12px 12px #000b);animation:cuadros .72s steps(8) infinite}
+/* las animaciones van en .malo/.bueno para que arranquen de nuevo en cada aparición */
+#escena:is(.malo,.bueno) .velo{animation:velo var(--t) both}
+#escena:is(.malo,.bueno) .rayos{animation:rayos var(--t) linear both}
+#escena:is(.malo,.bueno) .cartel{animation:cartel var(--t) both}
+#escena.p2 .actor{scale:.92}
+#escena.p3 .actor{scale:.84}
+#escena .tiro{z-index:4;left:0;top:0;width:78px;height:78px;margin:-39px;opacity:0;filter:drop-shadow(0 0 12px var(--c)) drop-shadow(0 0 5px #fff)}
+#escena .boom{width:90px;height:90px;margin:-45px;border-radius:50%;border:7px solid #fff;box-shadow:0 0 30px var(--c),inset 0 0 30px var(--c);opacity:0}
 #escena.malo .actor{animation:ataca var(--t) both}
 #escena.bueno .actor{animation:llega var(--t) both}
-#medio.tiembla{animation:tiembla .5s .45s}
+#medio.tiembla{animation:tiembla .5s}
 @keyframes cuadros{from{background-position:0 0}to{background-position:114.2857% 0}}
-@keyframes velo{0%{opacity:0}10%,86%{opacity:1}100%{opacity:0}}
-@keyframes rayos{0%{opacity:0;transform:rotate(0) scale(.2)}18%{opacity:.75;transform:rotate(25deg) scale(1)}84%{opacity:.6}100%{opacity:0;transform:rotate(130deg) scale(1.1)}}
-@keyframes onda{0%{opacity:0;transform:scale(.2)}10%{opacity:1}100%{opacity:0;transform:scale(7)}}
-@keyframes vuela{0%{opacity:0;transform:translate(0,0) scale(.3)}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(400deg) scale(1.6)}}
-@keyframes ataca{0%{opacity:0;transform:translateY(-95vh) scale(1.5);animation-timing-function:cubic-bezier(.6,0,1,1)}14%{opacity:1;transform:translateY(5%) scale(1.25,.75)}20%{transform:translateY(-12%) scale(.9,1.14)}27%{transform:scale(1.08,.94)}32%{transform:none}46%{transform:scale(.88) rotate(-8deg)}55%{transform:translateY(5%) scale(1.3) rotate(5deg)}63%{transform:scale(.97)}84%{opacity:1;transform:translateY(-3%)}100%{opacity:0;transform:translateY(30%) scale(2.4)}}
-@keyframes llega{0%{opacity:0;transform:translateY(60vh) scale(.2) rotateY(720deg);animation-timing-function:cubic-bezier(.15,.7,.3,1)}22%{opacity:1;transform:translateY(-7%) scale(1.14) rotateY(0)}32%{transform:translateY(3%) scale(.96)}42%{transform:none}58%{transform:translateY(-5%) rotate(-4deg)}72%{transform:translateY(1%) rotate(4deg)}84%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-70vh) scale(.5)}}
-@keyframes cartel{0%,12%{opacity:0;transform:translateX(-110%)}22%{opacity:1;transform:translateX(5%)}27%,84%{opacity:1;transform:none}100%{opacity:0;transform:translateX(110%)}}
-@keyframes flash{0%{opacity:0}20%{opacity:.6}100%{opacity:0}}
+@keyframes velo{0%{opacity:0}8%,52%{opacity:1}64%,100%{opacity:0}}
+@keyframes rayos{0%{opacity:0;transform:rotate(0) scale(.2)}18%{opacity:.6;transform:rotate(20deg) scale(1)}52%{opacity:.5}64%,100%{opacity:0;transform:rotate(70deg)}}
+@keyframes ataca{0%{opacity:0;transform:translateY(-80vh) scale(1.3);animation-timing-function:cubic-bezier(.6,0,1,1)}14%{opacity:1;transform:translateY(4%) scale(1.15,.8)}20%{transform:translateY(-7%) scale(.93,1.1)}27%{transform:none}46%{transform:translateY(-5%) rotate(-13deg) scale(.92)}54%{transform:translateY(8%) rotate(11deg) scale(1.16)}58%{opacity:1;transform:rotate(4deg) scale(1.05)}65%,100%{opacity:0;transform:translateY(-35%) scale(.3)}}
+@keyframes llega{0%{opacity:0;transform:translateY(70vh) scale(.3) rotateY(720deg);animation-timing-function:cubic-bezier(.15,.7,.3,1)}22%{opacity:1;transform:translateY(-6%) scale(1.1) rotateY(0)}30%{transform:none}46%{transform:translateY(-6%) rotate(-12deg) scale(.93)}54%{transform:translateY(7%) rotate(10deg) scale(1.14)}58%{opacity:1;transform:rotate(4deg) scale(1.05)}65%,100%{opacity:0;transform:translateY(-55%) scale(.3)}}
+@keyframes cartel{0%{opacity:0;transform:translateX(-110%)}12%{opacity:1;transform:translateX(4%)}17%,88%{opacity:1;transform:none}100%{opacity:0;transform:translateX(110%)}}
 @keyframes tiembla{0%,100%{transform:none}15%{transform:translate(-9px,5px)}30%{transform:translate(8px,-6px)}45%{transform:translate(-7px,-3px)}60%{transform:translate(6px,4px)}80%{transform:translate(-3px,1px)}}
 #batalla{height:22px;line-height:18px;background:#b3123f;border-color:#ffffff70;font-size:12px;flex:none}
 #batalla i{background:linear-gradient(90deg,#0f9d58,#3ddc84);border-right:3px solid #fff;box-shadow:0 0 10px #fff;transition:width .6s}
@@ -193,7 +192,7 @@ img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margi
   <div class="barra" id="likes"><i></i><span></span></div>
   <div class="barra" id="batalla"><i></i><span></span></div>
   <div id="top"></div>
-  <div id="escena"><div class="velo"></div><div class="rayos"></div><div class="onda"></div><div class="onda o2"></div><div class="chispas"></div><div class="actor"><i></i></div><div class="cartel"><img alt=""><p><b></b><span></span></p></div><div class="flash"></div></div>
+  <div id="escena"><div class="velo"></div><div class="rayos"></div><div class="actor"><i></i></div><div class="cartel"><img alt=""><p><b></b><span></span><em></em></p></div><img class="tiro" alt=""><div class="boom"></div></div>
 <div id="medio">
   <div id="zona"><canvas id="c"></canvas><div id="aviso"></div><div id="podio"></div><div id="rescate"></div></div>
   <div id="lado"></div>
@@ -490,9 +489,9 @@ function alAzar(n, filtro) {
   return l.slice(0, n);
 }
 const EFECTOS = {
-  async fila() { const f = azar(FILAS); rayo(f, 3, true); await eliminar([...Array(COLS).keys()].map(c => [f, c]), true); },
-  async bomba() {
-    const f = 1 + azar(FILAS-2), c = 1 + azar(COLS-2), l = [];
+  async fila(donde) { const f = donde ? donde.f : azar(FILAS); rayo(f, 3, true); await eliminar([...Array(COLS).keys()].map(c => [f, c]), true); },
+  async bomba(donde) {
+    const f = donde ? donde.f : 1 + azar(FILAS-2), c = donde ? donde.c : 1 + azar(COLS-2), l = [];
     onda(f, c);
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) l.push([f+i, c+j]);
     await eliminar(l, true);
@@ -555,51 +554,89 @@ const PERSONAJES = {
 };
 const ATACANTES = [['rey', '👑 ¡El Rey Demonio ataca!'], ['bruja', '🔮 ¡La Bruja ataca!'], ['diablillo', '🔱 ¡El Diablillo ataca!']];
 const HEROES = [['guardian', '⚔️ ¡El Guardián Dorado te defiende!'], ['hada', '✨ ¡El Hada te ayuda!'], ['caballero', '🛡️ ¡El Caballero te ayuda!']];
-const desfile = [], yaSalio = new Map();
-let enEscena = false, relojEscena = 0;
-function sacarPersonaje(x) {
-  if (desfile.length < 3) desfile.push(x);
-  if (!enEscena) siguientePersonaje();
+const yaSalio = new Map();
+let relojEscena = 0, finEscena = 0, soltar = null, escenaId = 0;
+const PROYECTIL = {fila:['#ffb300','⚡'], bomba:['#ff5a36','💣'], color:['#b44bff','🌈'], movs:['#22c55e','+5'], hielo:['#4fc3ff','❄️'],
+  cadenas:['#8a8fa8','⛓️'], piedra:['#7b7f92','🪨'], cajas:['#c98a45','📦'], apagar:['#6d28d9','💨'], mezclar:['#e0266e','🌀']};
+function caramelo(efecto) {                      // el caramelo que el personaje sostiene y lanza
+  const [color, signo] = PROYECTIL[efecto] || PROYECTIL.fila, l = document.createElement('canvas');
+  l.width = l.height = 160;
+  const x = l.getContext('2d'), g = x.createRadialGradient(55, 48, 6, 80, 80, 84);
+  g.addColorStop(0, '#fff'); g.addColorStop(.35, color); g.addColorStop(1, '#1a0830');
+  x.fillStyle = g; x.beginPath(); x.arc(80, 80, 70, 0, 7); x.fill();
+  x.lineWidth = 7; x.strokeStyle = '#fffc'; x.stroke();
+  x.font = '900 72px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(signo, 80, 86);
+  x.fillStyle = '#fffb'; x.beginPath(); x.ellipse(52, 42, 20, 11, -.7, 0, 7); x.fill();
+  return l.toDataURL();
 }
 function quitarEscena() {                        // al ganar o perder
-  clearTimeout(relojEscena); desfile.length = 0; enEscena = false;
+  escenaId++; clearTimeout(relojEscena); finEscena = 0;
   $('escena').className = ''; $('medio').classList.remove('tiembla');
+  $('escena').getAnimations({subtree:true}).forEach(a => a.id === 'tiro' && a.cancel());
+  if (soltar) soltar();
 }
-function siguientePersonaje() {
-  const x = desfile.shift(), e = $('escena');
-  e.className = ''; $('medio').classList.remove('tiembla');
-  enEscena = !!x;
-  if (!x) return;
-  const dura = x.puesto === 0 ? 3600 : 3000;
+// Muestra al personaje; la promesa termina cuando el caramelo cae en el tablero
+async function actuar(x, g, meta_) {
+  if (Date.now() < finEscena) await espera(finEscena - Date.now());
+  const e = $('escena'), id = ++escenaId, dura = x.puesto === 0 ? 2900 : 2600;
+  quitarAnimTiro(); e.className = ''; $('medio').classList.remove('tiembla');
+  $('aviso').classList.remove('ver');
   e.style.setProperty('--t', dura + 'ms');
   e.querySelector('.actor i').style.backgroundImage = `url(${PERSONAJES[x.quien]})`;
   e.querySelector('b').textContent = x.usuario;
   e.querySelector('span').textContent = x.texto;
-  const foto = e.querySelector('.cartel img');
+  e.querySelector('em').replaceChildren(iconoReal(g), ' ' + g.texto);
+  const foto = e.querySelector('.cartel > img');
   foto.style.display = x.foto ? '' : 'none';
   if (x.foto) { foto.onerror = () => foto.style.display = 'none'; foto.src = x.foto; }
-  const n = x.puesto === 0 ? 34 : 20;
-  e.querySelector('.chispas').replaceChildren(...Array.from({length:n}, (_, i) => {
-    const s = document.createElement('i'), a = i / n * 6.283, lejos = 120 + Math.random() * 170;
-    s.style.setProperty('--x', Math.cos(a) * lejos + 'px');
-    s.style.setProperty('--y', Math.sin(a) * lejos * 1.3 + 'px');
-    s.style.animationDelay = .4 + Math.random() * .5 + 's';
-    return s;
-  }));
+  const tiro = e.querySelector('.tiro'), boom = e.querySelector('.boom');
+  tiro.src = caramelo(g.efecto);
   void e.offsetWidth;                             // reinicia las animaciones
   e.className = `${x.clase} p${x.puesto + 1}`;
-  if (x.clase === 'malo') $('medio').classList.add('tiembla');
-  relojEscena = setTimeout(siguientePersonaje, dura + 80);
+  finEscena = Date.now() + dura;
+  relojEscena = setTimeout(() => { if (id === escenaId) e.className = ''; }, dura + 60);
+
+  // de las manos del personaje al punto del tablero donde caerá
+  const caja = e.querySelector('.actor'), mano = {x:caja.offsetLeft + caja.offsetWidth/2 + caja.offsetWidth*.02, y:caja.offsetTop + caja.offsetHeight*.72};
+  const b = cv.getBoundingClientRect(), fin = {x:b.left + (meta_.c + .5)*T, y:b.top + (meta_.f + .5)*T};
+  const en = (px, py, escala, giro) => `translate(${px}px,${py}px) scale(${escala}) rotate(${giro}deg)`;
+  const impacto = dura * .5 + 460, o = t => t / impacto;
+  tiro.animate([
+    {offset:0, opacity:0, transform:en(mano.x, mano.y, .1, 0)},
+    {offset:o(dura*.2), opacity:0, transform:en(mano.x, mano.y, .1, 0)},
+    {offset:o(dura*.3), opacity:1, transform:en(mano.x, mano.y, 1.15, 0)},
+    {offset:o(dura*.46), opacity:1, transform:en(mano.x - 55, mano.y - 40, 1.4, -60), easing:'ease-in'},
+    {offset:o(dura*.53), opacity:1, transform:en(mano.x + 30, mano.y - 20, 1.5, 120)},
+    {offset:o(dura*.5 + 250), opacity:1, transform:en((mano.x + fin.x)/2 + 50, Math.min(mano.y, fin.y) - 10, 1.2, 420), easing:'ease-in'},
+    {offset:1, opacity:1, transform:en(fin.x, fin.y, .65, 720)},
+  ], {duration:impacto, fill:'forwards', id:'tiro'});
+
+  await new Promise(ok => { soltar = ok; setTimeout(ok, impacto); });
+  soltar = null;
+  if (id !== escenaId) return;
+  quitarAnimTiro();
+  boom.style.left = fin.x + 'px'; boom.style.top = fin.y + 'px';
+  boom.animate([{opacity:1, transform:'scale(.2)'}, {opacity:0, transform:'scale(3.6)'}], {duration:500, easing:'ease-out'});
+  $('medio').classList.add('tiembla');
+  chispas(meta_.f, meta_.c, PROYECTIL[g.efecto]?.[0] || '#fff', 22); sacudir(18); sonido('boom');
+}
+function quitarAnimTiro() { $('escena').getAnimations({subtree:true}).forEach(a => a.id === 'tiro' && a.cancel()); }
+// Aplica el efecto donde cayó el caramelo y manda esquirlas a cada pieza afectada
+async function lanzar(g, meta_) {
+  const marca = p => `${!!p.hielo}${!!p.cadena}${!!p.piedra}`, antes = G.map(f => f.map(marca));
+  await EFECTOS[g.efecto](meta_);
+  if (['hielo', 'cadenas', 'piedra', 'cajas'].includes(g.efecto))
+    G.forEach((fila, f) => fila.forEach((p, c) => { if (marca(p) !== antes[f][c]) arcoHacia(meta_.f, meta_.c, f, c, g.efecto === 'hielo' ? 2 : 0); }));
 }
 function personajeDe(r, malo, nuevo) {
   const base = {usuario:r.usuario, foto:r.foto};
-  if (nuevo) return sacarPersonaje({...base, quien:'angel', texto:'😇 ¡Empieza a apoyar!', clase:'bueno', puesto:2});
+  if (nuevo) return {...base, quien:'angel', texto:'😇 ¡Empieza a apoyar!', clase:'bueno', puesto:2};
   const puesto = [...(malo ? contraLive : ayudaLive)].sort((a, b) => b[1].total - a[1].total).findIndex(([k]) => k === r.id);
   const clave = (malo ? '-' : '+') + r.id;
   if (puesto < 0 || puesto > 2 || Date.now() - (yaSalio.get(clave) || 0) < (malo ? 12000 : 20000)) return;   // una racha no lo repite
   yaSalio.set(clave, Date.now());
   const [quien, texto] = (malo ? ATACANTES : HEROES)[puesto];
-  sacarPersonaje({...base, quien, texto, clase:malo ? 'malo' : 'bueno', puesto});
+  return {...base, quien, texto, clase:malo ? 'malo' : 'bueno', puesto};
 }
 // Acumulado de todo el live: no se borra al cambiar de nivel; se guarda 6 horas por si recargas
 const ayudaLive = new Map(), contraLive = new Map();
@@ -841,10 +878,15 @@ setInterval(() => {
     const r = cola.shift(), g = info(r.nombre);
     const nuevo = !g.malo && !ayudaLive.has(r.id);
     anotar(r);
-    personajeDe(r, g.malo, nuevo);
-    avisarRegalo(r.usuario, g);
+    const guion = personajeDe(r, g.malo, nuevo);
+    if (!guion) avisarRegalo(r.usuario, g);
     sonido(g.malo ? 'malo' : 'regalo'); lluvia(g.icono);
-    turno(async () => { await espera(350); await EFECTOS[g.efecto](); });
+    turno(async () => {
+      if (!guion) { await espera(350); return EFECTOS[g.efecto](); }
+      const donde = {f:1 + azar(FILAS - 2), c:1 + azar(COLS - 2)};
+      await actuar(guion, g, donde);
+      await lanzar(g, donde);
+    });
   } else if (movs <= 0) {
     turno(async () => {});
   } else if (auto && Date.now() > proximoAuto) {
