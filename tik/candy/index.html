@@ -157,6 +157,27 @@ img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margi
 @keyframes cartel{0%,12%{opacity:0;transform:translateX(-110%)}22%{opacity:1;transform:translateX(5%)}27%,84%{opacity:1;transform:none}100%{opacity:0;transform:translateX(110%)}}
 @keyframes flash{0%{opacity:0}20%{opacity:.6}100%{opacity:0}}
 @keyframes tiembla{0%,100%{transform:none}15%{transform:translate(-9px,5px)}30%{transform:translate(8px,-6px)}45%{transform:translate(-7px,-3px)}60%{transform:translate(6px,4px)}80%{transform:translate(-3px,1px)}}
+#batalla{height:22px;line-height:18px;background:#b3123f;border-color:#ffffff70;font-size:12px;flex:none}
+#batalla i{background:linear-gradient(90deg,#0f9d58,#3ddc84);border-right:3px solid #fff;box-shadow:0 0 10px #fff;transition:width .6s}
+#likes span img{height:15px;width:15px;vertical-align:-3px;object-fit:contain}
+#likes span{white-space:nowrap}
+#podio .festejo{display:flex;justify-content:center;gap:4px;margin:-4px 0}
+#podio .festejo i{width:26%;aspect-ratio:1;background-repeat:no-repeat;background-size:800% 100%;animation:cuadros .72s steps(8) infinite,salta .8s ease-in-out infinite alternate}
+#podio .festejo i:nth-child(2){width:34%;animation-delay:0s,.3s}
+#podio .resto{font-size:12px;text-align:center;opacity:.85;overflow-wrap:anywhere;padding:0 8px}
+@keyframes salta{from{translate:0 4px}to{translate:0 -6px}}
+/* el podio usa toda la pantalla y se ajusta a lo que haya */
+#podio{position:fixed;z-index:20;border-radius:0;justify-content:safe center;gap:8px;background:#12062aee;overflow:hidden;max-width:520px;margin:0 auto}
+#podio>*{flex:none}
+#podio .puesto{padding:4px 10px}
+#podio .puesto .cara{margin:26px 8px 0 12px}
+#podio .festejo i{width:24%}
+#podio .festejo i:nth-child(2){width:31%}
+#app{gap:4px}
+.barra{flex:none}
+#lado{gap:2px}
+#lado img,#lado i{width:20px;height:20px;line-height:20px;font-size:17px}
+#lado div{border-width:1.5px;line-height:9px}
 </style>
 </head>
 <body>
@@ -170,6 +191,7 @@ img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margi
   </div>
   <div class="barra" id="meta"><i></i><span></span></div>
   <div class="barra" id="likes"><i></i><span></span></div>
+  <div class="barra" id="batalla"><i></i><span></span></div>
   <div id="top"></div>
   <div id="escena"><div class="velo"></div><div class="rayos"></div><div class="onda"></div><div class="onda o2"></div><div class="chispas"></div><div class="actor"><i></i></div><div class="cartel"><img alt=""><p><b></b><span></span></p></div><div class="flash"></div></div>
 <div id="medio">
@@ -586,11 +608,12 @@ try {
   if (g && Date.now() - g.cuando < 6*3600e3) {
     (g.ayuda || []).forEach(([k, v]) => ayudaLive.set(k, v));
     (g.contra || []).forEach(([k, v]) => contraLive.set(k, v));
+    Object.assign(victorias, g.victorias);
   }
 } catch {}
 function guardarTop() {
   const reales = m => [...m].filter(([, v]) => !v.prueba);
-  try { localStorage.setItem('gemas-top', JSON.stringify({cuando:Date.now(), ayuda:reales(ayudaLive), contra:reales(contraLive)})); } catch {}
+  try { localStorage.setItem('gemas-top', JSON.stringify({cuando:Date.now(), ayuda:reales(ayudaLive), contra:reales(contraLive), victorias})); } catch {}
 }
 const mejores = lista => [...lista.values()].sort((a, b) => b.total - a.total).slice(0, 3);
 const crea = (tag, texto = '', clase = '') => { const e = document.createElement(tag); e.textContent = texto; e.className = clase; return e; };
@@ -612,7 +635,16 @@ function cara(d, puesto, mal) {                 // foto redonda; los tres primer
   if (puesto < 3) { const c = new Image(); c.src = CORONAS[(mal ? 'neg' : 'oro') + (puesto + 1)]; c.className = 'corona ' + (mal ? 'neg' : 'oro'); caja.append(c); }
   return caja;
 }
-function marcador() {                       // textContent: los nombres de TikTok nunca se leen como código
+const victorias = {h:0, v:0};
+function pintarBatalla() {
+  const suma = m => [...m.values()].reduce((t, d) => t + d.total, 0), h = suma(ayuda), v = suma(contra);
+  $('batalla').firstChild.style.width = (h + v ? Math.min(92, Math.max(8, h / (h + v) * 100)) : 50) + '%';
+  const copas = n => n ? ` 🏆${n}` : '';         // niveles que ya ganó cada bando
+  $('batalla').lastChild.textContent = h + v ? `🦸 Héroes${copas(victorias.h)} · ${h}  ⚔️  ${v} · Villanos${copas(victorias.v)} 😈`
+    : `🦸 Héroes${copas(victorias.h)}  ⚔️  Villanos${copas(victorias.v)} 😈 ¡Elige tu bando!`;
+}
+function marcador() {
+  pintarBatalla();                       // textContent: los nombres de TikTok nunca se leen como código
   $('top').replaceChildren(...[['💚 TOP AYUDAN', ayudaLive, false], ['😈 TOP EN CONTRA', contraLive, true]].map(([titulo, lista, mal]) => {
     const caja = crea('div', '', mal ? 'mal' : ''), fila = crea('div', '', 'fila');
     const top = [...lista.values()].sort((a, b) => b.total - a.total).slice(0, 5);
@@ -627,8 +659,13 @@ function marcador() {                       // textContent: los nombres de TikTo
 }
 async function podio(gano) {
   const p = $('podio'), top = mejores(gano ? ayuda : contra);
-  p.replaceChildren(crea('h2', gano ? '🏆 ¡NIVEL SUPERADO!' : '💥 PERDISTE'),
-    crea('h3', !top.length ? (gano ? '¡Lo lograste sin ayuda!' : 'Nadie saboteó esta vez') : gano ? 'Los que más ayudaron' : 'Los que te hicieron perder'));
+  victorias[gano ? 'h' : 'v']++; guardarTop();
+  const festejo = crea('div', '', 'festejo');
+  for (const k of gano ? ['hada', 'guardian', 'caballero'] : ['bruja', 'rey', 'diablillo']) {
+    const i = crea('i'); i.style.backgroundImage = `url(${PERSONAJES[k]})`; festejo.append(i);
+  }
+  p.replaceChildren(festejo, crea('h2', gano ? '🦸 ¡GANAN LOS HÉROES!' : '😈 ¡GANAN LOS VILLANOS!'),
+    crea('h3', (gano ? 'Nivel superado' : 'Nivel perdido') + (!top.length ? (gano ? ' sin ayuda' : ' sin sabotajes') : '')));
   top.forEach((d, i) => {
     const fila = crea('div', '', 'puesto' + (i ? '' : ' oro') + (gano ? '' : ' mal'));
     const foto = cara(d, i, !gano);
@@ -636,6 +673,8 @@ async function podio(gano) {
     fila.append(foto, crea('span', d.usuario), crea('b', '💎 ' + d.total));
     p.append(fila);
   });
+  const resto = [...(gano ? ayuda : contra).values()].sort((a, b) => b.total - a.total).slice(3);
+  if (resto.length) p.append(crea('p', 'También: ' + resto.slice(0, 12).map(d => d.usuario).join(', ') + (resto.length > 12 ? '…' : ''), 'resto'));
   if (gano) p.append(crea('h3', '🎁 Ganaste: ' + darPremios().map(x => `${x.icono} ${x.texto}`).join(' + ')));
   $('aviso').classList.remove('ver');
   quitarEscena();
@@ -884,8 +923,25 @@ function hud() {
   $('meta').firstChild.style.width = Math.min(100, puntos / meta() * 100) + '%';
   $('meta').lastChild.textContent = `Meta: ${puntos} / ${meta()}`;
   $('likes').firstChild.style.width = likes / META_LIKES * 100 + '%';
-  $('likes').lastChild.textContent = `❤️ ¡Den taps! ${likes} / ${META_LIKES} = +3 movimientos`;
+  pintarLetrero();
 }
+const CONSEJOS = [
+  ['Rose', 'Rosa = eres HÉROE: rompe una fila'],
+  ['Ice Cream Cone', 'Helado = eres VILLANO: congela'],
+  ['Finger Heart', 'Corazón coreano = HÉROE: bomba'],
+  ['GG', 'GG = VILLANO: tira piedras'],
+  [null, '🎁 ¡Cualquier otro regalo te hace HÉROE!'],
+  [null, '👑 Entra al Top 3: corona y personaje'],
+];
+let turnoLetrero = 0;                             // pares: taps; impares: un consejo
+function pintarLetrero() {
+  const caja = $('likes').lastChild;
+  if (turnoLetrero % 2 === 0) return caja.textContent = `❤️ ¡Den taps! ${likes} / ${META_LIKES} = +3 movimientos`;
+  const [clave, frase] = CONSEJOS[(turnoLetrero - 1) / 2 % CONSEJOS.length];
+  caja.textContent = frase;
+  if (clave) { const img = new Image(); img.src = REGALOS[clave].img; img.onerror = () => img.remove(); caja.prepend(img, ' '); }
+}
+setInterval(() => { turnoLetrero++; pintarLetrero(); }, 4000);
 function ajustar() {
   const z = $('zona');
   T = Math.floor(Math.min(z.clientWidth / COLS, z.clientHeight / FILAS));
