@@ -100,9 +100,9 @@ button.activo{background:linear-gradient(#ffe45c,#ff9d1e)}
 #premios button{padding:5px 4px;font-size:12px}
 #premios button:disabled{opacity:.3;transform:none}
 #premios button.armado{background:linear-gradient(#ffe45c,#ff9d1e);color:#1a1033}
-#bManual,#bAuto,#bPruebas,#bSonido{flex:1;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #ffffff45}
+#bManual,#bAuto,#bPruebas,#bSonido,#bAjustes{flex:1;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #ffffff45}
 svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#bManual svg,#bAuto svg,#bPruebas svg,#bSonido svg{width:26px;height:26px;filter:drop-shadow(0 1px 1px #0005)}
+#bManual svg,#bAuto svg,#bPruebas svg,#bSonido svg,#bAjustes svg{width:26px;height:26px;filter:drop-shadow(0 1px 1px #0005)}
 #bFull svg{width:20px;height:20px}
 #premios button{display:flex;align-items:center;justify-content:center;gap:5px}
 #premios svg{width:18px;height:18px}
@@ -177,6 +177,32 @@ img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margi
 #lado{gap:2px}
 #lado img,#lado i{width:20px;height:20px;line-height:20px;font-size:17px}
 #lado div{border-width:1.5px;line-height:9px}
+#charla{position:absolute;left:4px;right:4px;bottom:4px;z-index:1;display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:14px;background:#10052ad9;border:1px solid #ffffff55;font-size:13px;line-height:1.25;text-align:left;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
+#charla.ver{opacity:1;transform:none}
+#charla img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
+#charla p{margin:0;min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#charla b{color:#ffe45c}
+#ajustes{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;background:#160a33;color:#fff;max-width:520px;margin:0 auto;text-align:left}
+#ajustes.ver{display:flex}
+#ajustes header{display:flex;align-items:center;justify-content:space-between;padding:max(10px,env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid #ffffff22}
+#ajustes h2{margin:0;font-size:18px}
+#ajustes .cuerpo{flex:1;overflow-y:auto;padding:4px 12px 30px;-webkit-overflow-scrolling:touch}
+#ajustes h3{margin:18px 0 6px;font-size:14px;color:#ffe45c;letter-spacing:.5px}
+#ajustes label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;font-size:14px;border-bottom:1px solid #ffffff14}
+#ajustes label.ancho{flex-direction:column;align-items:stretch;gap:6px}
+#ajustes select,#ajustes input[type=text],#ajustes textarea{font:inherit;font-size:14px;color:#fff;background:#2b1760;border:1px solid #ffffff44;border-radius:9px;padding:8px;max-width:62%;min-width:0;user-select:text;-webkit-user-select:text}
+#ajustes .ancho input,#ajustes .ancho textarea{max-width:none}
+#ajustes input[type=checkbox]{width:24px;height:24px;accent-color:#3ddc84;flex:none}
+#ajustes input[type=range]{width:52%;accent-color:#ff4fd8}
+#ajustes output{min-width:38px;text-align:right;font-weight:700}
+#ajustes button{flex:none;width:auto;height:auto;padding:9px 12px;font-size:13px;margin:0}
+#ajustes .botones{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#ajustes small{display:block;opacity:.7;font-size:12px;line-height:1.35;margin:4px 0}
+#ajustes .gente div{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #ffffff14;font-size:14px}
+#ajustes .gente span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ajustes .gente button{padding:6px 9px;opacity:.45}
+#ajustes .gente button.si{opacity:1;background:#3ddc84;color:#062b18}
+#ajustes .gente button.si.mudo{background:#ff5470;color:#fff}
 </style>
 </head>
 <body>
@@ -203,9 +229,11 @@ img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margi
     <button id="bAuto" aria-label="Automático"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="4"/><path d="M12 8V4.5M2 13v3M22 13v3M9.500 17h5"/><circle cx="12" cy="3.5" r="1"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/></svg></button>
     <button id="bPruebas" aria-label="Pruebas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M12 8v13M12 8C10 3 6 3.500 7 6.500 7.500 8 12 8 12 8s4.500 0 5-1.500C18 3.500 14 3 12 8z"/></svg></button>
     <button id="bSonido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button>
+    <button id="bAjustes" aria-label="Configuración"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.5 3h3l.5 2.3 1.6.7 2-1.3 2.1 2.1-1.3 2 .7 1.7 2.4.5v3l-2.4.5-.7 1.6 1.3 2-2.1 2.1-2-1.3-1.6.7-.5 2.4h-3l-.5-2.4-1.6-.7-2 1.3-2.1-2.1 1.3-2-.7-1.6L2.5 13.5v-3L4.9 10l.7-1.7-1.3-2 2.1-2.1 2 1.3 1.6-.7z"/></svg></button>
   </div>
   <div id="pruebas"></div>
 </div>
+<div id="ajustes" role="dialog" aria-label="Configuración"><header><h2>⚙️ Configuración</h2><button id="bCerrar">✕ Cerrar</button></header><div class="cuerpo"></div></div>
 <script>
 // ===== CONFIGURACIÓN: cambia aquí qué regalo activa cada efecto =====
 const ICONOS = '../../tiktok/images/';   // carpeta de tus iconos
@@ -221,7 +249,18 @@ const REGALOS = {
   'Mic':           {corto:'Cajas -2 movs', img:ICONOS+'mic.png', valor:5, efecto:'cajas',   icono:'📦', texto:'6 cajas dobles y -2 movimientos', malo:true},
   'Dedos divinos': {corto:'Quita especiales', img:ICONOS+'dedos_divinos.webp', alias:'Dedos divino', valor:10, efecto:'apagar',  icono:'🤞', texto:'quita especiales y -400 puntos', malo:true},
 };
-const COLS = 7, FILAS = 11, META_LIKES = 500;
+const COLS = 7, FILAS = 11;
+// Ajustes que se cambian desde el botón ⚙️ (se guardan en el celular)
+const BASE = {
+  leer:false, quien:'todos', decirNombre:true,
+  llegada:'no', fraseLlegada:'Bienvenido {nombre}', graciasRegalo:false, graciasSigue:false, graciasComparte:false, anunciar:false,
+  voz:'', velocidad:1, tono:1, volumen:1,
+  prohibidas:'mierda, puta, puto, pendejo, cabron, verga, conchatumadre, ctm, csm, hdp, huevon, maricon, imbecil, idiota', sinEnlaces:true, largo:90, pausaPersona:15,
+  burbuja:true, personajes:true, efectos:1,
+  metaTaps:500, movsTaps:3, rescate:20, vip:[], mudos:[],
+};
+const AJ = (() => { try { return {...BASE, ...JSON.parse(localStorage.getItem('gemas-config'))}; } catch { return {...BASE}; } })();
+const guardarAJ = () => { try { localStorage.setItem('gemas-config', JSON.stringify(AJ)); } catch {} };
 const COLORES = ['#ff2f5e','#ffc400','#22c55e','#1e9bff','#a84bff','#ff7a18'];
 
 const $ = id => document.getElementById(id);
@@ -753,7 +792,6 @@ async function barajar() {
 }
 
 // ----- Cuenta regresiva: cualquier regalo de ayuda (o completar likes) salva la partida -----
-const ESPERA_RESCATE = 20;                      // segundos para que envíen regalos
 async function esperarRescate() {
   const caja = $('rescate');
   const reloj = crea('b');
@@ -761,10 +799,10 @@ async function esperarRescate() {
   ayudas.append(...Object.values(REGALOS).filter(g => !g.malo).map(iconoReal));
   caja.replaceChildren(crea('h2', '💥 ¡SIN MOVIMIENTOS!'), reloj, crea('p', 'Envía un regalo de ayuda'), ayudas, crea('h3', '❤️ ¡o den taps a la pantalla!'), taps);
   caja.className = 'ver'; sonido('malo');
-  const fin = Date.now() + ESPERA_RESCATE * 1000;
+  const fin = Date.now() + AJ.rescate * 1000;
   while (Date.now() < fin) {
     reloj.textContent = Math.ceil((fin - Date.now()) / 1000);
-    taps.textContent = `Faltan ${META_LIKES - likes} taps`;
+    taps.textContent = `Faltan ${Math.max(0, AJ.metaTaps - likes)} taps`;
     const i = cola.findIndex(r => !info(r.nombre).malo);
     if (i >= 0 || movs > 0) {
       let quien = 'LOS LIKES', icono = '❤️', foto = '';
@@ -878,7 +916,8 @@ setInterval(() => {
     const r = cola.shift(), g = info(r.nombre);
     const nuevo = !g.malo && !ayudaLive.has(r.id);
     anotar(r);
-    const guion = personajeDe(r, g.malo, nuevo);
+    const guion = AJ.personajes ? personajeDe(r, g.malo, nuevo) : null;
+    vozRegalo(r, g, guion);
     if (!guion) avisarRegalo(r.usuario, g);
     sonido(g.malo ? 'malo' : 'regalo'); lluvia(g.icono);
     turno(async () => {
@@ -909,7 +948,7 @@ window.juego = {
   },
   likes(n = 1) {
     likes += n;
-    while (likes >= META_LIKES) { likes -= META_LIKES; movs += 3; avisar('❤️ ¡Taps completos! +3 movimientos'); }
+    while (likes >= AJ.metaTaps) { likes -= AJ.metaTaps; movs += AJ.movsTaps; avisar(`❤️ ¡Taps completos! +${AJ.movsTaps} movimientos`); }
     hud();
   },
 };
@@ -917,7 +956,7 @@ window.juego = {
 // ----- Conexión con TikTok Live (a través de tu servidor) -----
 const MI_SERVIDOR = 'https://zgrafic-enhance-photo-api.hf.space';   // tu Space de Hugging Face
 const leer = () => { try { return localStorage.getItem('gemas-servidor') || MI_SERVIDOR; } catch { return MI_SERVIDOR; } };
-let enlace, reintento;
+let enlace, reintento, versionServidor = 0;
 function conectarTikTok(dir) {
   clearTimeout(reintento); if (enlace) { enlace.onclose = null; enlace.close(); }
   if (!dir) return;
@@ -927,8 +966,13 @@ function conectarTikTok(dir) {
     const d = JSON.parse(e.data);
     if (d.tipo === 'regalo') juego.regalo(d.nombre, d.usuario, d.cantidad, d.foto, d.imagen, d.diamantes);
     if (d.tipo === 'likes') juego.likes(d.n);
+    if (d.tipo === 'chat') juego.chat(d);
+    if (d.tipo === 'entra') juego.entra(d);
+    if (d.tipo === 'sigue') juego.sigue(d);
+    if (d.tipo === 'comparte') juego.comparte(d);
     if (d.tipo === 'estado') {
       punto.textContent = d.conectado ? '🟢' : '🟡';
+      versionServidor = d.v || 1;
       ocultarPruebas(d.conectado);
       if (d.detalle !== antes) avisar(d.detalle, 4000);
       antes = d.detalle;
@@ -964,7 +1008,7 @@ function hud() {
   $('nivel').textContent = nivel; $('puntos').textContent = puntos; $('movs').textContent = Math.max(0, movs);
   $('meta').firstChild.style.width = Math.min(100, puntos / meta() * 100) + '%';
   $('meta').lastChild.textContent = `Meta: ${puntos} / ${meta()}`;
-  $('likes').firstChild.style.width = likes / META_LIKES * 100 + '%';
+  $('likes').firstChild.style.width = Math.min(100, likes / AJ.metaTaps * 100) + '%';
   pintarLetrero();
 }
 const CONSEJOS = [
@@ -978,7 +1022,7 @@ const CONSEJOS = [
 let turnoLetrero = 0;                             // pares: taps; impares: un consejo
 function pintarLetrero() {
   const caja = $('likes').lastChild;
-  if (turnoLetrero % 2 === 0) return caja.textContent = `❤️ ¡Den taps! ${likes} / ${META_LIKES} = +3 movimientos`;
+  if (turnoLetrero % 2 === 0) return caja.textContent = `❤️ ¡Den taps! ${likes} / ${AJ.metaTaps} = +${AJ.movsTaps} movimientos`;
   const [clave, frase] = CONSEJOS[(turnoLetrero - 1) / 2 % CONSEJOS.length];
   caja.textContent = frase;
   if (clave) { const img = new Image(); img.src = REGALOS[clave].img; img.onerror = () => img.remove(); caja.prepend(img, ' '); }
@@ -1000,11 +1044,11 @@ addEventListener('pointerdown', () => { audio ||= new AudioContext(); audio.resu
 function tono(f, dur, tipo = 'sine', t = 0, vol = .15, fin = f) {
   const o = audio.createOscillator(), g = audio.createGain(), ini = audio.currentTime + t;
   o.type = tipo; o.frequency.setValueAtTime(f, ini); o.frequency.exponentialRampToValueAtTime(fin, ini + dur);
-  g.gain.setValueAtTime(vol, ini); g.gain.exponentialRampToValueAtTime(.001, ini + dur);
+  g.gain.setValueAtTime(Math.max(.001, vol * AJ.efectos), ini); g.gain.exponentialRampToValueAtTime(.001, ini + dur);
   o.connect(g).connect(audio.destination); o.start(ini); o.stop(ini + dur);
 }
 function sonido(n, k = 1) {
-  if (!audio || silencio) return;
+  if (!audio || silencio || !AJ.efectos) return;
   if (n === 'pop') [0, 4, 7].forEach((s, i) => tono(440 * 2 ** ((s + k*2) / 12), .14, 'triangle', i*.05));
   if (n === 'mover') tono(300, .12, 'sine', 0, .1, 620);
   if (n === 'boom') { tono(160, .4, 'sawtooth', 0, .2, 40); tono(900, .2, 'square', 0, .05, 200); }
@@ -1264,7 +1308,7 @@ function modo(a) {
 }
 $('bManual').onclick = () => modo(false);
 $('bAuto').onclick = () => modo(true);
-$('bSonido').onclick = () => { silencio = !silencio; $('bSonido').innerHTML = silencio ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg>'; };
+$('bSonido').onclick = () => { silencio = !silencio; if (silencio) callar(); $('bSonido').innerHTML = silencio ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg>'; };
 $('bFull').onclick = async () => {
   const d = document, raiz = d.documentElement;
   try {
@@ -1302,6 +1346,240 @@ bt.onclick = () => {
   conectarTikTok(limpia);
 };
 $('pruebas').append(bt);
+// ===== Voz, chat y saludos =====
+const sinTilde = t => String(t).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const hayVoz = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+const porDecir = [];
+let hablando = null, finHabla = 0;
+function vocesDisponibles() {
+  const todas = hayVoz ? speechSynthesis.getVoices() : [], es = todas.filter(v => /^es/i.test(v.lang));
+  return es.length ? es : todas;
+}
+// prioridad: 3 regalos, 2 seguidores y compartidos, 1 saludos y chat
+function decir(texto, prioridad = 1) {
+  if (!hayVoz || silencio || !texto) return;
+  porDecir.push({texto, prioridad, t:Date.now()});
+  while (porDecir.length > 5) {                  // si hay mucho chat se descarta lo menos importante y más antiguo
+    const menor = Math.min(...porDecir.map(x => x.prioridad));
+    porDecir.splice(porDecir.findIndex(x => x.prioridad === menor), 1);
+  }
+  siguienteFrase();
+}
+function siguienteFrase() {
+  if (hablando && Date.now() < finHabla) return;
+  if (hablando) speechSynthesis.cancel();        // el celular no avisó que terminó
+  hablando = null;
+  while (porDecir.length && Date.now() - porDecir[0].t > 25000 && porDecir[0].prioridad < 3) porDecir.shift();
+  if (!porDecir.length) return;
+  const max = Math.max(...porDecir.map(x => x.prioridad));
+  const [{texto}] = porDecir.splice(porDecir.findIndex(x => x.prioridad === max), 1);
+  const u = new SpeechSynthesisUtterance(texto);
+  const voz = vocesDisponibles().find(v => v.voiceURI === AJ.voz) || vocesDisponibles()[0];
+  if (voz) { u.voice = voz; u.lang = voz.lang; } else u.lang = 'es-ES';
+  u.rate = AJ.velocidad; u.pitch = AJ.tono; u.volume = AJ.volumen;
+  u.onend = u.onerror = () => { if (hablando === u) { hablando = null; setTimeout(siguienteFrase, 250); } };
+  hablando = u; finHabla = Date.now() + 4000 + texto.length * 130 / AJ.velocidad;
+  speechSynthesis.speak(u);
+}
+setInterval(() => hayVoz && siguienteFrase(), 1000);
+function callar() { porDecir.length = 0; hablando = null; if (hayVoz) speechSynthesis.cancel(); }
+
+// ----- Filtros -----
+const lista = t => sinTilde(t).split(/[,\n]+/).map(x => x.trim()).filter(Boolean);
+function tienePalabraFea(t) {
+  const limpio = ' ' + sinTilde(t).replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
+  return lista(AJ.prohibidas).some(p => limpio.includes(' ' + p + ' ') || limpio.includes(' ' + p + 's '));
+}
+function textoHablado(t) {                      // sin emojis, sin enlaces, sin letras repetidas sin fin
+  if (AJ.sinEnlaces && /(https?:|www\.|\.(com|net|org|pe|io|me|ly)\b)/i.test(t)) return '';
+  if (tienePalabraFea(t)) return '';
+  t = t.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u200d\ufe0f\u20e3]/gu, ' ').replace(/(.)\1{3,}/gu, '$1$1').replace(/\s+/g, ' ').trim();
+  if (!/[\p{L}\p{N}]/u.test(t)) return '';
+  return t.length > AJ.largo ? t.slice(0, AJ.largo).replace(/\s+\S*$/, '') : t;
+}
+const nombreHablado = u => { const n = textoHablado(nombreLimpio(u)); return n ? n.slice(0, 30) : 'alguien'; };
+
+// ----- Quién es quién -----
+const vistos = new Map();                       // gente que ha escrito o entrado: para elegir desde el panel
+const seguidores = new Set(), regaladores = new Set(), saludados = new Set(), ultimoLeido = new Map();
+const claveDe = d => d.cuenta || d.usuario;
+const esVip = d => AJ.vip.includes(claveDe(d)), esMudo = d => AJ.mudos.includes(claveDe(d));
+const loSigue = d => d.sigue || seguidores.has(d.usuario);
+const haRegalado = d => d.regalador || regaladores.has(d.usuario);
+function esTop5(d) {
+  const suma = new Map();
+  for (const m of [ayudaLive, contraLive]) m.forEach((v, k) => suma.set(k, (suma.get(k) || 0) + v.total));
+  return [...suma].sort((a, b) => b[1] - a[1]).slice(0, 5).some(([k]) => k === d.usuario);
+}
+const FILTRO = {
+  todos: () => true, seguidores: loSigue, donadores: haRegalado, top: esTop5,
+  equipo: d => d.mod || d.sub, elegidos: () => false, comando: d => d.texto.startsWith('!'),
+};
+function recordar(d) {
+  const k = claveDe(d);
+  vistos.delete(k); vistos.set(k, {usuario:d.usuario, cuenta:d.cuenta});
+  if (vistos.size > 40) vistos.delete(vistos.keys().next().value);
+  if (d.sigue) seguidores.add(d.usuario);
+}
+
+// ----- Burbuja en pantalla -----
+const charla = crea('div', ''); charla.id = 'charla'; $('zona').append(charla);
+let tCharla;
+function burbuja(d, texto) {
+  if (!AJ.burbuja) return;
+  const p = crea('p', ''); p.append(crea('b', (tienePalabraFea(d.usuario) ? 'Alguien' : nombreLimpio(d.usuario)) + ' '), texto);
+  charla.replaceChildren(p);
+  if (d.foto) { const f = new Image(); f.alt = ''; f.onerror = () => f.remove(); f.src = d.foto; charla.prepend(f); }
+  charla.classList.add('ver'); clearTimeout(tCharla); tCharla = setTimeout(() => charla.classList.remove('ver'), 4500);
+}
+
+// ----- Lo que llega del Live -----
+let porSaludar = [], tSaludo = 0, ultimoSaludo = 0;
+function saludarJuntos() {                      // si entran varios a la vez, un solo saludo
+  tSaludo = 0; ultimoSaludo = Date.now();
+  const n = porSaludar.splice(0).slice(-3).map(nombreHablado);
+  if (!n.length) return;
+  const nombres = n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n.at(-1) : n[0];
+  let frase = AJ.fraseLlegada || BASE.fraseLlegada;
+  if (n.length > 1) frase = frase.replace(/^Bienvenid[oa]\b/i, 'Bienvenidos');
+  decir(frase.replaceAll('{nombre}', nombres));
+}
+function saludar(d) {
+  if (AJ.llegada === 'no' || esMudo(d) || saludados.has(claveDe(d))) return;
+  const toca = esVip(d) || AJ.llegada === 'todos' || (AJ.llegada === 'seguidores' && loSigue(d)) || (AJ.llegada === 'donadores' && haRegalado(d));
+  if (!toca) return;
+  saludados.add(claveDe(d));
+  burbuja(d, '👋 llegó al live');
+  porSaludar.push(d.usuario);
+  tSaludo ||= setTimeout(saludarJuntos, Math.max(1500, ultimoSaludo + 9000 - Date.now()));
+}
+Object.assign(window.juego, {
+  chat(d) {
+    recordar(d);
+    if (esMudo(d) || tienePalabraFea(d.texto) || (AJ.sinEnlaces && /(https?:|www\.|\.(com|net|org|pe|io|me|ly)\b)/i.test(d.texto))) return;
+    burbuja(d, d.texto);
+    if (!AJ.leer || !(esVip(d) || FILTRO[AJ.quien]?.(d))) return;
+    const antes = ultimoLeido.get(claveDe(d)) || 0;
+    if (!esVip(d) && Date.now() - antes < AJ.pausaPersona * 1000) return;
+    const t = textoHablado(d.texto.replace(/^!\S*?(?=\s|$)/, m => AJ.quien === 'comando' ? m.slice(1).replace(/^(di|decir|lee)$/i, '') : m));
+    if (!t) return;
+    ultimoLeido.set(claveDe(d), Date.now());
+    decir(AJ.decirNombre ? `${nombreHablado(d.usuario)} dice: ${t}` : t);
+  },
+  entra(d) { recordar(d); saludar(d); },
+  sigue(d) {
+    d.sigue = true; recordar(d);
+    if (esMudo(d)) return;
+    burbuja(d, '➕ te empezó a seguir');
+    if (AJ.graciasSigue) decir(`Gracias ${nombreHablado(d.usuario)} por seguirme`, 2);
+  },
+  comparte(d) {
+    recordar(d);
+    if (esMudo(d)) return;
+    burbuja(d, '📤 compartió el live');
+    if (AJ.graciasComparte) decir(`Gracias ${nombreHablado(d.usuario)} por compartir`, 2);
+  },
+});
+let ultimoGracias = '', tGracias = 0;
+function vozRegalo(r, g, guion) {
+  regaladores.add(r.id);
+  if (guion && AJ.anunciar) decir(`${guion.texto.replace(/[^\p{L}\p{N} ]/gu, '').trim()} ${nombreHablado(r.usuario)}`, 3);
+  const k = r.usuario + '|' + r.nombre;
+  if (!AJ.graciasRegalo || (k === ultimoGracias && Date.now() - tGracias < 6000)) return;   // un combo se agradece una vez
+  ultimoGracias = k; tGracias = Date.now();
+  decir(`Gracias ${nombreHablado(r.usuario)} por el regalo ${r.nombre}`, 3);
+}
+
+// ===== Panel de configuración =====
+const QUIEN = [['todos', 'Todos'], ['seguidores', 'Solo mis seguidores'], ['donadores', 'Solo los que regalaron'], ['top', 'Solo el Top 5'],
+  ['equipo', 'Moderadores y suscriptores'], ['comando', 'Solo mensajes con ! (ej: !hola)'], ['elegidos', 'Solo los que yo elija ⭐']];
+function campo(texto, el, clase) { const l = crea('label', '', clase); l.append(crea('span', texto), el); return l; }
+function cambiarAJ(k, v) { AJ[k] = v; guardarAJ(); hud(); if (k === 'leer' || k === 'quien') porDecir.length = 0; }
+function casilla(k, texto) {
+  const i = crea('input'); i.type = 'checkbox'; i.checked = !!AJ[k]; i.onchange = () => cambiarAJ(k, i.checked);
+  return campo(texto, i);
+}
+function opciones(k, texto, pares) {
+  const s = crea('select'); for (const [v, t] of pares) { const o = crea('option', t); o.value = v; s.append(o); }
+  s.value = AJ[k]; s.onchange = () => cambiarAJ(k, typeof BASE[k] === 'number' ? Number(s.value) : s.value);
+  return campo(texto, s);
+}
+function barra(k, texto, min, max, paso, ver = v => v) {
+  const i = crea('input'), o = crea('output', String(ver(AJ[k]))); i.type = 'range'; i.min = min; i.max = max; i.step = paso; i.value = AJ[k];
+  i.oninput = () => { o.textContent = ver(Number(i.value)); cambiarAJ(k, Number(i.value)); };
+  const l = campo(texto, i); l.append(o); return l;
+}
+function escrito(k, texto, largo) {
+  const i = crea(largo ? 'textarea' : 'input'); if (largo) i.rows = 3; else i.type = 'text';
+  i.value = AJ[k]; i.oninput = () => cambiarAJ(k, i.value);
+  return campo(texto, i, 'ancho');
+}
+function boton(texto, f) { const b = crea('button', texto); b.type = 'button'; b.onclick = f; return b; }
+function fila(...b) { const d = crea('div', '', 'botones'); d.append(...b); return d; }
+function pintarGente(caja) {
+  const gente = new Map([...AJ.vip, ...AJ.mudos].map(k => [k, {usuario:k, cuenta:k}]));
+  for (const [k, v] of [...vistos].reverse()) gente.set(k, v);
+  const filas = [...gente].map(([k, v]) => {
+    const d = crea('div', ''), marcar = (lst, otra) => () => {
+      AJ[lst] = AJ[lst].includes(k) ? AJ[lst].filter(x => x !== k) : [...AJ[lst], k];
+      AJ[otra] = AJ[otra].filter(x => x !== k); guardarAJ(); pintarGente(caja);
+    };
+    const estrella = boton('⭐', marcar('vip', 'mudos')), mudo = boton('🚫', marcar('mudos', 'vip'));
+    if (AJ.vip.includes(k)) estrella.className = 'si';
+    if (AJ.mudos.includes(k)) mudo.className = 'si mudo';
+    d.append(crea('span', nombreLimpio(v.usuario) + (v.cuenta && v.cuenta !== v.usuario ? ` (@${v.cuenta})` : '')), estrella, mudo);
+    return d;
+  });
+  caja.replaceChildren(...filas.length ? filas : [crea('small', 'Aquí aparecerán las personas que escriban o entren a tu live.')]);
+}
+const PRUEBA = {usuario:'María', cuenta:'maria_prueba', sigue:true, regalador:true, mod:true};
+function abrirAjustes() {
+  const c = $('ajustes').querySelector('.cuerpo'), voces = crea('div', ''), gente = crea('div', '', 'gente');
+  const pintarVoces = () => voces.replaceChildren(opciones('voz', 'Voz', [['', 'La del celular'], ...vocesDisponibles().map(v => [v.voiceURI, `${v.name} (${v.lang})`])]));
+  pintarVoces(); if (hayVoz) speechSynthesis.onvoiceschanged = pintarVoces;
+  pintarGente(gente);
+  const probar = f => () => { saludados.clear(); ultimoLeido.clear(); ultimoSaludo = 0; f(); };
+  c.replaceChildren(
+    ...(!hayVoz ? [crea('small', '⚠️ Este navegador no puede hablar. Abre el juego en Chrome o Safari.')] : []),
+    ...(versionServidor === 1 ? [crea('small', '⚠️ Tu servidor es la versión anterior: sube el nuevo server.js para recibir chat, entradas y seguidores.')] : []),
+    crea('h3', '💬 LEER EL CHAT'), casilla('leer', 'Leer el chat en voz alta'), opciones('quien', '¿A quién leo?', QUIEN),
+    casilla('decirNombre', 'Decir el nombre antes'), casilla('burbuja', 'Mostrar el mensaje en pantalla'),
+    crea('h3', '👥 ELEGIR PERSONAS'), crea('small', '⭐ = siempre la leo y saludo · 🚫 = nunca'), gente,
+    crea('h3', '👋 SALUDOS Y GRACIAS'),
+    opciones('llegada', 'Saludar al que llega', [['no', 'No saludar'], ['todos', 'A todos'], ['seguidores', 'A mis seguidores'], ['donadores', 'A los que regalaron']]),
+    escrito('fraseLlegada', 'Frase de bienvenida ({nombre} = su nombre)'),
+    casilla('graciasRegalo', 'Agradecer los regalos'), casilla('graciasSigue', 'Agradecer a quien me sigue'),
+    casilla('graciasComparte', 'Agradecer a quien comparte'), casilla('anunciar', 'Anunciar héroes y villanos'),
+    crea('h3', '🔊 VOZ'), voces, barra('velocidad', 'Velocidad', .6, 1.6, .1), barra('tono', 'Tono', .5, 1.8, .1),
+    barra('volumen', 'Volumen de la voz', .1, 1, .1, v => Math.round(v * 100) + '%'),
+    fila(boton('▶ Probar voz', () => { callar(); silencio ? avisar('El sonido está apagado') : decir('Hola, así voy a leer tu chat', 3); }), boton('⏹ Callar', callar)),
+    crea('h3', '🛡️ FILTROS'), escrito('prohibidas', 'Palabras que no se leen ni se muestran (separadas por coma)', true),
+    casilla('sinEnlaces', 'No leer enlaces'), barra('largo', 'Largo máximo del mensaje', 30, 200, 10),
+    barra('pausaPersona', 'Espera por persona (segundos)', 0, 60, 5),
+    crea('h3', '🎮 JUEGO'), barra('metaTaps', 'Taps para ganar movimientos', 100, 2000, 100), barra('movsTaps', 'Movimientos que dan', 1, 10, 1),
+    barra('rescate', 'Segundos para salvarte', 10, 60, 5), barra('efectos', 'Volumen de efectos', 0, 1, .1, v => Math.round(v * 100) + '%'),
+    casilla('personajes', 'Personajes animados (apágalo si va lento)'),
+    crea('h3', '🧪 PROBAR SIN ESTAR EN LIVE'), crea('small', 'Cierra el panel para ver la burbuja.'),
+    fila(boton('💬 Mensaje', probar(() => juego.chat({...PRUEBA, texto:'!hola que buen juego 😍'}))),
+      boton('👋 Llega', probar(() => juego.entra(PRUEBA))), boton('➕ Sigue', () => juego.sigue({...PRUEBA})),
+      boton('📤 Comparte', () => juego.comparte(PRUEBA))),
+    fila(boton('🏆 Borrar Top y victorias', () => {
+      if (!confirm('¿Borrar el Top 5 y las victorias del live?')) return;
+      ayudaLive.clear(); contraLive.clear(); victorias.h = victorias.v = 0;
+      try { localStorage.removeItem('gemas-top'); } catch {} marcador(); pintarBatalla();
+    }), boton('↺ Ajustes de fábrica', () => {
+      if (!confirm('¿Volver a los ajustes de fábrica?')) return;
+      callar(); Object.assign(AJ, structuredClone(BASE)); guardarAJ(); hud(); abrirAjustes();
+    })),
+  );
+  $('ajustes').classList.add('ver');
+}
+$('bAjustes').onclick = abrirAjustes;
+$('bCerrar').onclick = () => $('ajustes').classList.remove('ver');
+addEventListener('pointerdown', () => {          // el celular solo deja hablar después de un primer toque
+  if (hayVoz && !speechSynthesis.speaking) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
+}, {once:true});
+
 conectarTikTok(leer());
 tablero(); hud(); marcador(); ajustar(); dibujar();
 </script>
