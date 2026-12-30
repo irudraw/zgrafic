@@ -1205,6 +1205,7 @@ function dulce(color) {                     // se dibuja una vez y se reutiliza
 
 let previo = performance.now();
 function dibujar(ahora = performance.now()) {
+  if (window.pixiLleno && ahora - previo < 48) return void requestAnimationFrame(dibujar);    // Pixi lo tapa: menos trabajo
   const k = Math.max(0, Math.min(3, (ahora - previo) / 16.7)); previo = ahora;
   ctx.clearRect(0, 0, T*COLS, T*FILAS);
   ctx.save();
@@ -1595,7 +1596,7 @@ async function crearMuneco(caja, lienzo) {
     T = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js');
     r = new T.WebGLRenderer({canvas:lienzo, antialias:true, alpha:true});
   } catch { lienzo.parentNode.textContent = '🙂'; return; }       // sin internet o sin 3D
-  r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setSize(104, 104, false);
+  r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6)); r.setSize(104, 104, false);
   const escena = new T.Scene(), camara = new T.PerspectiveCamera(30, 1, .1, 30);
   camara.position.set(0, .05, 7.5);
   escena.add(new T.HemisphereLight(0xffffff, 0x4b2a9a, 1.7));
@@ -1606,7 +1607,7 @@ async function crearMuneco(caja, lienzo) {
   const liso = color => new T.MeshBasicMaterial({color});
   const vinilo = mat(0xbff3e6), acento = mat(0x7a5cff), oscuro = mat(0x17122e, {roughness:.08}), labio = liso(0x2a1140);
   const bola = (radio, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => {
-    const o = new T.Mesh(new T.SphereGeometry(radio, 40, 28), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); return o;
+    const o = new T.Mesh(new T.SphereGeometry(radio, radio > .4 ? 40 : 20, radio > .4 ? 28 : 14), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); return o;
   };
   const todo = new T.Group(), cuerpo = new T.Group(), cabeza = new T.Group();
   escena.add(todo); todo.add(cuerpo, cabeza);
@@ -1804,23 +1805,36 @@ async function crearMuneco(caja, lienzo) {
     // la antena estorba debajo de sombreros y orejas
     tallo.visible = luz.visible = ['nada', 'amor', 'cool', 'diablo'].includes(id);
   };
-  let antes = 0, medida = '104x104';
+  let antes = 0, medida = '104x104', suave = null, demora = 17, nivel = 0, revisado = 0;
+  const NITIDEZ = [Math.min(devicePixelRatio || 1, 1.6), 1.1, .8];
+  // acerca la pose dibujada a la última lectura de la cámara, para que no avance a saltos
+  const mezclar = (de, a, f) => {
+    if (typeof a === 'number') return typeof de === 'number' ? de + (a - de) * f : a;
+    if (Array.isArray(a)) return a.map((v, i) => mezclar(de?.[i], v, f));
+    if (a && typeof a === 'object') return Object.fromEntries(Object.entries(a).map(([n, v]) => [n, mezclar(de?.[n], v, f)]));
+    return a;
+  };
   const meta = new T.Vector3();
   r.setAnimationLoop(ahora => {
-    if (ahora - antes < 32 || !caja.classList.contains('activa')) return;      // 30 cuadros por segundo bastan
-    let k = Math.min(1, (ahora - antes) / 110); antes = ahora;
+    if (ahora - antes < 14 || !caja.classList.contains('activa')) return;      // hasta 60 cuadros por segundo
+    const paso = Math.min(100, ahora - antes); antes = ahora;
+    let k = 1 - Math.exp(-paso / 95);
+    // si el celular no da abasto, baja la nitidez antes que la fluidez
+    demora += (paso - demora) * .05;
+    if (demora > 27 && nivel < 2 && caja.classList.contains('completa') && ahora - revisado > 2500) { nivel++; revisado = ahora; medida = ''; }
     const llena = caja.classList.contains('completa'), suelto = llena || caja.classList.contains('grande');
     const ancho = suelto ? lienzo.clientWidth : 104, alto = llena ? lienzo.clientHeight : ancho;
     if (ancho && alto && ancho + 'x' + alto !== medida) {
-      medida = ancho + 'x' + alto; r.setSize(ancho, alto, false);
+      medida = ancho + 'x' + alto; r.setPixelRatio(NITIDEZ[llena ? nivel : 0]); r.setSize(ancho, alto, false);
       camara.aspect = ancho / alto; camara.updateProjectionMatrix();
     }
     // a pantalla completa se aleja lo justo para que entren las dos manos
     camara.position.z = llena ? Math.max(2.3, 1.85 / camara.aspect) / Math.tan(Math.PI / 12) : 7.5;
     if (caja.dataset.atuendo !== puesto) vestir(puesto = caja.dataset.atuendo);
     const t = ahora / 1000, g = GESTOS[caja.dataset.gesto] || {}, habla = caja.classList.contains('habla');
-    const yo = caja.imita && performance.now() - caja.imita.t < 700 && caja.imita.hayCara ? caja.imita : null;
-    if (yo) k = .8;                                  // la lectura ya viene suavizada: seguirla casi al instante
+    const leido = caja.imita && performance.now() - caja.imita.t < 700 && caja.imita.hayCara ? caja.imita : null;
+    const yo = suave = leido ? mezclar(suave, leido, 1 - Math.exp(-paso / 60)) : null;
+    if (yo) k = 1;                                   // ya viene suavizada
     const tipoOjos = yo ? (yo.ojos[0] > .75 && yo.ojos[1] > .75 ? 'cerrados' : 'abiertos') : g.ojos || 'abiertos', parpadea = !yo && t % 4.1 > 3.95;
     ojos.forEach((o, i) => {
       const guina = tipoOjos === 'guino' && i === 1, abiertos = ['abiertos', 'susto', 'guino'].includes(tipoOjos) && !guina;
@@ -1910,6 +1924,7 @@ let autoEnPausa = false;
 function verCompleto(si) {
   if (si === presentadora.classList.contains('completa')) return;
   presentadora.classList.toggle('completa', si);
+  window.pixiLleno = si;
   armario.classList.remove('abierto');
   if (si) { autoEnPausa = auto; if (auto) modo(false); }
   else { if (autoEnPausa && !auto) modo(true); autoEnPausa = false; }
@@ -2083,7 +2098,7 @@ async function encenderCamara() {
   const sigo = () => camara === yo;
   try {
     decirEstado('Pidiendo permiso de cámara…');
-    yo.flujo = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:'user', width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:30}}});
+    yo.flujo = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:'user', width:{ideal:480}, height:{ideal:360}, frameRate:{ideal:30}}});
     if (!sigo()) return yo.flujo.getTracks().forEach(t => t.stop());
     yo.video = document.createElement('video'); yo.video.muted = true; yo.video.playsInline = true; yo.video.srcObject = yo.flujo;
     await yo.video.play();
@@ -2133,7 +2148,7 @@ function seguir(c) {
     if (c.video.readyState >= 2 && !document.hidden && c.video.currentTime !== c.ultimoCuadro) { c.ultimoCuadro = c.video.currentTime; leerMovimiento(c, inicio); }
   } catch (e) { console.warn(e); }
   const gasto = performance.now() - inicio;    // hasta 30 veces por segundo; en celulares lentos baja solo para no trabar el juego
-  c.reloj = setTimeout(() => seguir(c), Math.max(12, gasto, 33 - gasto));
+  c.reloj = setTimeout(() => seguir(c), Math.max(20, gasto, 40 - gasto));
 }
 function formaMano(c, puntos, espejo) {          // posición y forma de una mano, con cada dedo
   const an = c.video.videoWidth || 4, al = c.video.videoHeight || 3, medio = puntos[9], muneca = puntos[0];
@@ -2145,11 +2160,14 @@ function formaMano(c, puntos, espejo) {          // posición y forma de una man
   };
 }
 function leerMovimiento(c, ahora) {
-  const res = c.cara.detectForVideo(c.video, ahora), espejo = AJ.espejo ? 1 : -1;
+  const espejo = AJ.espejo ? 1 : -1;
+  c.paso = (c.paso || 0) + 1;
+  const tocanManos = !!c.manos && !!c.centro && c.paso % 3 === 0;       // nunca cara y manos en la misma vuelta
+  const res = tocanManos ? {} : c.cara.detectForVideo(c.video, ahora);
   const cara = res.faceLandmarks?.[0], formas = res.faceBlendshapes?.[0]?.categories, matriz = res.facialTransformationMatrixes?.[0]?.data;
   const previo = presentadora.imita || {};
   c.filtros ||= new Map();
-  const p = {t:performance.now(), manoI:previo.manoI || null, manoD:previo.manoD || null, hayCara:!!cara};
+  const p = {...(tocanManos ? previo : {}), t:performance.now(), manoI:previo.manoI || null, manoD:previo.manoD || null, hayCara:tocanManos ? !!previo.hayCara : !!cara};
   if (cara && formas && matriz) {
     const v = Object.fromEntries(formas.map(x => [x.categoryName, x.score]));
     const par = n => ((v[n + 'Left'] || 0) + (v[n + 'Right'] || 0)) / 2;
@@ -2184,8 +2202,7 @@ function leerMovimiento(c, ahora) {
     p.mira = [suavizar(c, 'mx', miraX, ahora, 3, 5), suavizar(c, 'my', par('eyeLookUp') - par('eyeLookDown'), ahora, 3, 5)];
     p.torcida = suavizar(c, 'tor', ((v.mouthRight || 0) - (v.mouthLeft || 0)) * espejo, ahora, 2.5, 6);
   }
-  c.paso = (c.paso || 0) + 1;
-  if (c.manos && c.paso % 2 === 0) {             // las manos se leen la mitad de veces para no calentar el celular
+  if (tocanManos) {
     const vistas = (c.manos.detectForVideo(c.video, ahora + 1).landmarks || []).map(m => formaMano(c, m, espejo)).sort((a, b) => a.centro[0] - b.centro[0]);
     const izq = vistas.length === 2 ? vistas[0] : vistas[0]?.centro[0] < 0 ? vistas[0] : null;
     const der = vistas.length === 2 ? vistas[1] : vistas[0]?.centro[0] >= 0 ? vistas[0] : null;
