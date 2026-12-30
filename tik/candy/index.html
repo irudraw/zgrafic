@@ -207,6 +207,7 @@ img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margi
 #franja.conPixi{padding-left:74px;min-height:70px}
 #presentadora{position:absolute;left:0;top:50%;width:70px;height:70px;transform:translateY(-50%);z-index:2;display:none;pointer-events:none}
 #presentadora.activa{display:block}
+#presentadora.grande{top:0;width:128px;height:128px;transform:none}
 #presentadora .esfera{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font-size:34px;background:radial-gradient(circle at 50% 38%,#6d4ad8 0,#2c1670 55%,#0d0630 100%);box-shadow:0 0 10px #7ee8ff99,0 3px 8px #000a}
 #presentadora canvas{display:block;width:100%;height:100%;border-radius:50%}
 #presentadora .esfera::after{content:'';position:absolute;inset:0;border-radius:50%;border:1.5px solid #bff4ffaa;background:radial-gradient(ellipse 34% 20% at 33% 15%,#ffffffcc 0,#ffffff33 55%,#fff0 70%),radial-gradient(circle at 50% 50%,#fff0 60%,#8ff0ff38 88%,#ffffff70 100%);box-shadow:inset -4px -5px 10px #7a5cff77}
@@ -266,7 +267,7 @@ const BASE = {
   llegada:'no', fraseLlegada:'Bienvenido {nombre}', graciasRegalo:false, graciasSigue:false, graciasComparte:false, anunciar:false,
   voz:'', velocidad:1, tono:1, volumen:1,
   prohibidas:'mierda, puta, puto, pendejo, cabron, verga, conchatumadre, ctm, csm, hdp, huevon, maricon, imbecil, idiota', sinEnlaces:true, largo:90, pausaPersona:15,
-  verTexto:false, luna:true, iaJuego:true, personajes:true, efectos:1,
+  verTexto:false, luna:true, imitaManos:true, espejo:true, callaAlImitar:true, grande:false, iaJuego:true, personajes:true, efectos:1,
   ia:false, iaRegalos:true, iaLlegadas:true, iaApodos:true, iaCanta:30, iaNombre:'Pixi', iaEstilo:'divertida', iaResponde:'todos', iaPausa:6, iaSola:60,
   metaTaps:500, movsTaps:3, rescate:20, vip:[], mudos:[],
 };
@@ -1387,7 +1388,7 @@ function vocesDisponibles() {
 }
 // prioridad: 3 regalos, 2 seguidores y compartidos, 1 saludos y chat
 function decir(texto, prioridad = 1, extra = {}) {
-  if (!hayVoz || silencio || !texto) return;
+  if (!hayVoz || silencio || !texto || (imitando() && AJ.callaAlImitar)) return;
   porDecir.push({...extra, texto, prioridad, t:Date.now()});
   while (porDecir.length > 5) {                  // si hay mucho chat se descarta lo menos importante y más antiguo
     const menor = Math.min(...porDecir.map(x => x.prioridad));
@@ -1662,7 +1663,8 @@ async function crearMuneco(caja, lienzo) {
     if (ahora - antes < 32 || !caja.classList.contains('activa')) return;      // 30 cuadros por segundo bastan
     const k = Math.min(1, (ahora - antes) / 110); antes = ahora;
     const t = ahora / 1000, g = GESTOS[caja.dataset.gesto] || {}, habla = caja.classList.contains('habla');
-    const tipoOjos = g.ojos || 'abiertos', parpadea = t % 4.1 > 3.95;
+    const yo = caja.imita && performance.now() - caja.imita.t < 700 && caja.imita.hayCara ? caja.imita : null;
+    const tipoOjos = yo ? (yo.ojos[0] > .55 && yo.ojos[1] > .55 ? 'cerrados' : 'abiertos') : g.ojos || 'abiertos', parpadea = !yo && t % 4.1 > 3.95;
     ojos.forEach((o, i) => {
       const guina = tipoOjos === 'guino' && i === 1, abiertos = ['abiertos', 'susto', 'guino'].includes(tipoOjos) && !guina;
       o.abierto.visible = abiertos; o.feliz.visible = tipoOjos === 'felices' || guina; o.cerrado.visible = tipoOjos === 'cerrados'; o.amor.visible = tipoOjos === 'amor';
@@ -1670,14 +1672,17 @@ async function crearMuneco(caja, lienzo) {
       const [mx, my] = g.mira || [Math.sin(t * .6) > .85 ? .06 : Math.sin(t * .6) < -.85 ? -.06 : 0, 0];
       o.pupila.position.x += (mx - o.pupila.position.x) * k; o.pupila.position.y += (my - o.pupila.position.y) * k;
       o.amor.scale.setScalar(1 + Math.sin(t * 9) * .1);
+      if (yo) { o.pupila.scale.set(1, Math.max(.1, 1 - yo.ojos[i] * 1.5), 1); if (yo.ojos[i] > .55) { o.abierto.visible = false; o.cerrado.visible = true; } }
     });
     cejas.forEach((c, i) => {
       const lado = i ? -1 : 1, giro = {susto:0, pena:-.4, enojo:.45}[g.cejas] ?? .05, sube = {susto:.1, pena:.02, enojo:-.08}[g.cejas] || 0;
-      c.rotation.z += (giro * -lado - c.rotation.z) * k; c.position.y += (sube - c.position.y) * k;
+      c.rotation.z += ((yo ? (yo.baja * .6 - yo.sube * .15) : giro) * -lado - c.rotation.z) * k; c.position.y += ((yo ? yo.sube * .14 - yo.baja * .12 : sube) - c.position.y) * k;
     });
-    const boca = habla ? 'habla' : g.boca || 'sonrisa';
+    const boca = yo ? (yo.boca > .12 ? (yo.sonrisa > .45 ? 'risa' : yo.pico > .5 ? 'o' : 'habla')
+      : yo.pico > .6 ? 'o' : yo.triste > .25 ? 'triste' : 'sonrisa') : habla ? 'habla' : g.boca || 'sonrisa';
     for (const [n, o] of Object.entries(bocas)) o.visible = n === boca;
-    abre.scale.y = .25 + Math.abs(Math.sin(t * 13) * Math.sin(t * 5.3 + 1)) * .95;
+    abre.scale.y = yo ? Math.min(1.35, .2 + yo.boca * 1.9) : .25 + Math.abs(Math.sin(t * 13) * Math.sin(t * 5.3 + 1)) * .95;
+    bocas.sonrisa.scale.setScalar(yo ? .85 + Math.min(.5, yo.sonrisa * .6) : 1);
     lagrimas.forEach((l, i) => { l.visible = !!g.lagrimas; l.position.y = -.18 - ((t * .7 + i * .5) % 1) * .45; });
 
     // cuerpo y cabeza
@@ -1690,14 +1695,19 @@ async function crearMuneco(caja, lienzo) {
     if (m === 'duerme') { giroZ = .24 + Math.sin(t * 1.5) * .04; giroY = 0; giroX = .15; }
     if (m === 'ladea') giroZ = .2;
     if (m === 'asoma') { z = .15; giroY = .25; }
-    todo.position.set(x, y, z); todo.rotation.y += (giroY * .5 - todo.rotation.y) * k;
-    cabeza.rotation.set(giroX, giroY * .5, giroZ);
+    if (yo) { x = yo.cuerpo[0]; y = yo.cuerpo[1]; z = 0; giroY = 0; [giroX] = yo.giro; }
+    const lim = v => Math.max(-.65, Math.min(.65, v));
+    todo.position.x += (x - todo.position.x) * (yo ? k : 1); todo.position.y += (y - todo.position.y) * (yo ? k : 1); todo.position.z = z;
+    todo.rotation.y += (giroY * .5 - todo.rotation.y) * k;
+    const meta_ = yo ? [lim(yo.giro[0]), lim(yo.giro[1]), lim(yo.giro[2])] : [giroX, giroY * .5, giroZ];
+    cabeza.rotation.set(...['x', 'y', 'z'].map((e, i) => cabeza.rotation[e] + (meta_[i] - cabeza.rotation[e]) * (yo ? k : 1)));
     luz.scale.setScalar(1 + Math.sin(t * (habla ? 14 : 3)) * .15);
     for (const [mano, destino, reposo, lado] of [[manoI, g.izq, R, -1], [manoD, g.der, S, 1]]) {
-      meta.fromArray(destino || reposo);
+      const mia = yo && (lado < 0 ? yo.manoI : yo.manoD);
+      meta.fromArray(mia || (yo ? reposo : destino || reposo));
       if (!destino) meta.y += Math.sin(t * 2 + lado) * .07;
-      if (m === 'saluda' && lado > 0) meta.x += Math.sin(t * 11) * .22;
-      if (m === 'baila') meta.y += Math.sin(t * 5 + (lado > 0 ? Math.PI : 0)) * .35;
+      if (!yo && m === 'saluda' && lado > 0) meta.x += Math.sin(t * 11) * .22;
+      if (!yo && m === 'baila') meta.y += Math.sin(t * 5 + (lado > 0 ? Math.PI : 0)) * .35;
       mano.position.lerp(meta, k);
     }
     adornos.forEach((s, i) => {
@@ -1723,7 +1733,8 @@ setInterval(() => presentadora.classList.toggle('habla', !!hablando || Date.now(
 let ultimoMovimiento = Date.now();
 (function sola() {
   setTimeout(() => {
-    if (Date.now() - ultimoMovimiento > 180000) gesto('duerme', 6000);
+    if (imitando()) { /* mientras te imita no hace gestos sueltos */ }
+    else if (Date.now() - ultimoMovimiento > 180000) gesto('duerme', 6000);
     else gesto(['guino', 'senala', 'piensa', 'coqueta', 'mira', 'saluda'][Math.floor(Math.random() * 6)], 1900);
     sola();
   }, 5000 + Math.random() * 5000);
@@ -1733,7 +1744,8 @@ const pendientesIA = [];
 let pensando = false, ultimaActividad = 0, ultimaIA = Date.now(), ultimoChat = Date.now(), tCartel, baseRap = null, errorIA = '';
 const nombreIA = () => (AJ.iaNombre || 'Pixi').trim().slice(0, 20) || 'Luna';
 function pintarPresentadora() {
-  const visible = AJ.luna || AJ.ia;
+  const visible = AJ.luna || AJ.ia || imitando();
+  presentadora.classList.toggle('grande', imitando() && AJ.grande);
   presentadora.classList.toggle('activa', visible); franja.classList.toggle('conPixi', visible);
   if (!AJ.ia || iaCaida) cartelIA.textContent = '';
 }
@@ -1842,7 +1854,7 @@ function comentarioIA(d) {                       // decide si le toca responder 
   return true;
 }
 setInterval(() => {
-  if (!AJ.ia || pensando || hablando || porDecir.length || document.hidden) return;
+  if (!AJ.ia || pensando || hablando || porDecir.length || document.hidden || (imitando() && AJ.callaAlImitar)) return;
   const ahora = Date.now(), pasado = ahora - ultimaIA;
   eventosIA = eventosIA.filter(e => ahora - e.t < ({llega:40000, juego:20000}[e.clase] || 90000));
   while (pendientesIA.length && ahora - pendientesIA[0].t > 60000) pendientesIA.shift();
@@ -1863,11 +1875,100 @@ setInterval(() => {
   if (AJ.iaSola && pasado > AJ.iaSola * 1000 && ahora - ultimoChat > 20000 && hayPublico()) hablaIA('chiste');
 }, 1000);
 
+// ===== Pixi te imita: la cámara se analiza en el celular, no se muestra ni se envía =====
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35';
+const MODELOS = 'https://storage.googleapis.com/mediapipe-models/';
+let camara = null, estadoCamara = '', avisoCamara = null;
+const imitando = () => !!camara?.lista;
+function decirEstado(t) { estadoCamara = t; if (avisoCamara) avisoCamara.textContent = t; }
+
+async function encenderCamara() {
+  if (camara) return;
+  const yo = camara = {lista:false};
+  const sigo = () => camara === yo;
+  try {
+    decirEstado('Pidiendo permiso de cámara…');
+    yo.flujo = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:'user', width:{ideal:320}, height:{ideal:240}, frameRate:{ideal:24}}});
+    if (!sigo()) return yo.flujo.getTracks().forEach(t => t.stop());
+    yo.video = document.createElement('video'); yo.video.muted = true; yo.video.playsInline = true; yo.video.srcObject = yo.flujo;
+    await yo.video.play();
+    decirEstado('Cargando el lector de movimientos (la primera vez tarda)…');
+    const mp = await import(MP + '/vision_bundle.mjs'), archivos = await mp.FilesetResolver.forVisionTasks(MP + '/wasm');
+    const crear = async (Clase, modelo, extra) => {
+      const op = delegate => Clase.createFromOptions(archivos, {baseOptions:{modelAssetPath:MODELOS + modelo, delegate}, runningMode:'VIDEO', ...extra});
+      try { return await op('GPU'); } catch { return await op('CPU'); }
+    };
+    yo.cara = await crear(mp.FaceLandmarker, 'face_landmarker/face_landmarker/float16/latest/face_landmarker.task',
+      {numFaces:1, outputFaceBlendshapes:true, outputFacialTransformationMatrixes:true});
+    if (AJ.imitaManos) yo.manos = await crear(mp.HandLandmarker, 'hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task', {numHands:2});
+    if (!sigo()) return cerrarCamara(yo);
+    yo.lista = true; callar(); decirEstado('✅ Pixi te está imitando. Cierra el panel y muévete.');
+    pintarPresentadora();
+    seguir(yo);
+  } catch (e) {
+    cerrarCamara(yo);
+    if (!sigo()) return;
+    camara = null;
+    decirEstado(e.name === 'NotAllowedError' ? '⚠️ No diste permiso para la cámara.' : e.name === 'NotReadableError'
+      ? '⚠️ Otra aplicación está usando la cámara (apaga la cámara de TikTok).' : '⚠️ No se pudo activar. Revisa tu internet y usa Chrome o Safari.');
+  }
+}
+function cerrarCamara(c) {
+  c.flujo?.getTracks().forEach(t => t.stop()); c.cara?.close(); c.manos?.close();
+  clearTimeout(c.reloj);
+}
+function apagarCamara() {
+  if (!camara) return;
+  cerrarCamara(camara); camara = null; presentadora.imita = null; pintarPresentadora(); decirEstado('Cámara apagada.');
+}
+
+function seguir(c) {
+  if (camara !== c) return;
+  const inicio = performance.now();
+  try {
+    if (c.video.readyState >= 2 && !document.hidden) leerMovimiento(c, inicio);
+  } catch (e) { console.warn(e); }
+  c.reloj = setTimeout(() => seguir(c), Math.max(20, 66 - (performance.now() - inicio)));   // unas 15 veces por segundo
+}
+function leerMovimiento(c, ahora) {
+  const res = c.cara.detectForVideo(c.video, ahora), espejo = AJ.espejo ? 1 : -1;
+  const cara = res.faceLandmarks?.[0], formas = res.faceBlendshapes?.[0]?.categories, matriz = res.facialTransformationMatrixes?.[0]?.data;
+  const previo = presentadora.imita || {};
+  const p = {t:performance.now(), manoI:previo.manoI || null, manoD:previo.manoD || null, hayCara:!!cara};
+  if (cara && formas && matriz) {
+    const v = Object.fromEntries(formas.map(x => [x.categoryName, x.score]));
+    // giro de la cabeza a partir de la matriz (ordenada por columnas)
+    const tono = Math.asin(Math.max(-1, Math.min(1, -matriz[9]))), lado = Math.atan2(matriz[8], matriz[10]), ladeo = Math.atan2(matriz[1], matriz[5]);
+    const punta = cara[1];
+    const crudo = {tono, lado, ladeo, x:.5 - punta.x, y:.5 - punta.y};
+    c.centro ||= crudo;                          // la primera postura es la posición de descanso
+    p.giro = [crudo.tono - c.centro.tono, -(crudo.lado - c.centro.lado) * espejo, -(crudo.ladeo - c.centro.ladeo) * espejo];
+    p.cuerpo = [(crudo.x - c.centro.x) * 1.4 * espejo, (crudo.y - c.centro.y) * .9];
+    const parpado = [v.eyeBlinkLeft || 0, v.eyeBlinkRight || 0];
+    p.ojos = AJ.espejo ? parpado : parpado.reverse();
+    p.boca = v.jawOpen || 0;
+    p.sonrisa = ((v.mouthSmileLeft || 0) + (v.mouthSmileRight || 0)) / 2;
+    p.triste = ((v.mouthFrownLeft || 0) + (v.mouthFrownRight || 0)) / 2;
+    p.pico = v.mouthPucker || 0;
+    p.sube = v.browInnerUp || 0;
+    p.baja = ((v.browDownLeft || 0) + (v.browDownRight || 0)) / 2;
+  }
+  c.paso = (c.paso || 0) + 1;
+  if (c.manos && c.paso % 2 === 0) {             // las manos se leen la mitad de veces para no calentar el celular
+    const puntos = c.manos.detectForVideo(c.video, ahora + 1).landmarks || [];
+    const vistas = puntos.map(m => [(.5 - m[9].x) * 3.6 * espejo, (.55 - m[9].y) * 3.2 - .2, .8])
+      .map(([x, y, z]) => [Math.max(-1.45, Math.min(1.45, x)), Math.max(-1.35, Math.min(1.2, y)), z]).sort((a, b) => a[0] - b[0]);
+    p.manoI = vistas.length === 2 ? vistas[0] : vistas[0]?.[0] < 0 ? vistas[0] : null;
+    p.manoD = vistas.length === 2 ? vistas[1] : vistas[0]?.[0] >= 0 ? vistas[0] : null;
+  }
+  presentadora.imita = p;
+}
+
 // ===== Panel de configuración =====
 const QUIEN = [['todos', 'Todos'], ['seguidores', 'Solo mis seguidores'], ['donadores', 'Solo los que regalaron'], ['top', 'Solo el Top 5'],
   ['equipo', 'Moderadores y suscriptores'], ['comando', 'Solo mensajes con ! (ej: !hola)'], ['elegidos', 'Solo los que yo elija ⭐']];
 function campo(texto, el, clase) { const l = crea('label', '', clase); l.append(crea('span', texto), el); return l; }
-function cambiarAJ(k, v) { AJ[k] = v; guardarAJ(); hud(); if (k === 'luna') pintarPresentadora(); if (k === 'leer' || k === 'quien') porDecir.length = 0; if (k === 'ia') { iaCaida = cupoAgotado = false; esperaIA = 0; pintarPresentadora(); if (!v) callar(); ultimaIA = ultimoChat = Date.now(); } }
+function cambiarAJ(k, v) { AJ[k] = v; guardarAJ(); hud(); if (k === 'imitaManos' && camara) { apagarCamara(); encenderCamara(); } if (k === 'grande' || k === 'callaAlImitar') { pintarPresentadora(); if (imitando() && v && k === 'callaAlImitar') callar(); } if (k === 'luna') pintarPresentadora(); if (k === 'leer' || k === 'quien') porDecir.length = 0; if (k === 'ia') { iaCaida = cupoAgotado = false; esperaIA = 0; pintarPresentadora(); if (!v) callar(); ultimaIA = ultimoChat = Date.now(); } }
 function casilla(k, texto) {
   const i = crea('input'); i.type = 'checkbox'; i.checked = !!AJ[k]; i.onchange = () => cambiarAJ(k, i.checked);
   return campo(texto, i);
@@ -1933,6 +2034,11 @@ function abrirAjustes() {
     fila(boton('🌹 Probar regalo', () => { if (!AJ.ia) return void (avisoIA.textContent = 'Primero marca "Activar voz con IA".'); regaloIA('Rose', 'María', 5, 1, false, 1); avisoIA.textContent = 'Cierra el panel: en unos segundos lo comenta.'; }),
       boton('👋 Que salude', () => probarIA('saludo')), boton('😂 Chiste', () => probarIA('chiste')), boton('🎤 Que cante', () => probarIA('cancion'))),
     avisoIA,
+    crea('h3', '🎥 PIXI ME IMITA'), crea('small', 'La cámara se analiza en tu celular: no se muestra ni se envía. Apaga la cámara de TikTok antes de activarla.'),
+    fila(boton('🎥 Activar cámara', encenderCamara), boton('⏹ Apagar', apagarCamara), boton('🎯 Centrar', () => { if (camara) camara.centro = null; })),
+    avisoCamara = crea('small', estadoCamara),
+    casilla('imitaManos', 'Imitar también las manos'), casilla('espejo', 'Modo espejo'), casilla('callaAlImitar', 'La voz automática calla mientras me imita'),
+    casilla('grande', 'Pixi grande mientras me imita'),
     crea('h3', '💬 LEER EL CHAT'), casilla('leer', 'Leer el chat en voz alta'), opciones('quien', '¿A quién leo?', QUIEN),
     casilla('decirNombre', 'Decir el nombre antes'), casilla('verTexto', 'Mostrar en pantalla los mensajes y lo que ella dice'),
     crea('h3', '👥 ELEGIR PERSONAS'), crea('small', '⭐ = siempre la leo y saludo · 🚫 = nunca'), gente,
