@@ -203,6 +203,18 @@ img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margi
 #ajustes .gente button{padding:6px 9px;opacity:.45}
 #ajustes .gente button.si{opacity:1;background:#3ddc84;color:#062b18}
 #ajustes .gente button.si.mudo{background:#ff5470;color:#fff}
+#presentadora{position:absolute;left:4px;right:4px;top:4px;z-index:1;display:none;align-items:flex-start;gap:6px;pointer-events:none;text-align:left}
+#presentadora.activa{display:flex}
+#presentadora .cara{width:46px;height:46px;flex:none;filter:drop-shadow(0 2px 4px #0009);opacity:.85}
+#presentadora.habla .cara{width:58px;height:58px;opacity:1;animation:flota 1.2s ease-in-out infinite}
+#presentadora .cara svg{width:100%;height:100%}
+#presentadora .boca{transform-origin:32px 47px}
+#presentadora.habla .boca{animation:habla .28s ease-in-out infinite alternate}
+#presentadora p{margin:0;min-width:0;padding:6px 10px;border-radius:4px 14px 14px 14px;background:#fff;color:#1d0b3f;font-size:13px;font-weight:600;line-height:1.25;box-shadow:0 3px 10px #0007;overflow-wrap:anywhere}
+#presentadora p:empty{display:none}
+#presentadora p b{color:#c0187a}
+@keyframes habla{to{transform:scaleY(3)}}
+@keyframes flota{50%{transform:translateY(3px)}}
 </style>
 </head>
 <body>
@@ -257,6 +269,7 @@ const BASE = {
   voz:'', velocidad:1, tono:1, volumen:1,
   prohibidas:'mierda, puta, puto, pendejo, cabron, verga, conchatumadre, ctm, csm, hdp, huevon, maricon, imbecil, idiota', sinEnlaces:true, largo:90, pausaPersona:15,
   burbuja:true, personajes:true, efectos:1,
+  ia:false, iaRegalos:true, iaLlegadas:true, iaApodos:true, iaCanta:30, iaNombre:'Luna', iaEstilo:'divertida', iaResponde:'todos', iaPausa:10, iaSola:90,
   metaTaps:500, movsTaps:3, rescate:20, vip:[], mudos:[],
 };
 const AJ = (() => { try { return {...BASE, ...JSON.parse(localStorage.getItem('gemas-config'))}; } catch { return {...BASE}; } })();
@@ -942,6 +955,7 @@ window.juego = {
     const id = usuario; usuario = nombreLimpio(usuario);
     nombre = clave || regaloExtra(nombre, diamantes || 1, imagen);
     const g = info(nombre);
+    regaloIA(nombre, usuario, cantidad, diamantes, g.malo, g.valor);
     if (clave && diamantes) g.valor = diamantes;
     if (clave && imagen && g.img !== imagen) { g.img = imagen; pintarLado(); }
     for (let i = 0; i < Math.min(cantidad, 10) && cola.length < 40; i++) cola.push({nombre, usuario, id, foto, prueba:!diamantes, valor: g.valor * (i === Math.min(cantidad, 10) - 1 ? cantidad - i : 1)});
@@ -1356,9 +1370,9 @@ function vocesDisponibles() {
   return es.length ? es : todas;
 }
 // prioridad: 3 regalos, 2 seguidores y compartidos, 1 saludos y chat
-function decir(texto, prioridad = 1) {
+function decir(texto, prioridad = 1, extra = {}) {
   if (!hayVoz || silencio || !texto) return;
-  porDecir.push({texto, prioridad, t:Date.now()});
+  porDecir.push({...extra, texto, prioridad, t:Date.now()});
   while (porDecir.length > 5) {                  // si hay mucho chat se descarta lo menos importante y más antiguo
     const menor = Math.min(...porDecir.map(x => x.prioridad));
     porDecir.splice(porDecir.findIndex(x => x.prioridad === menor), 1);
@@ -1372,17 +1386,18 @@ function siguienteFrase() {
   while (porDecir.length && Date.now() - porDecir[0].t > 25000 && porDecir[0].prioridad < 3) porDecir.shift();
   if (!porDecir.length) return;
   const max = Math.max(...porDecir.map(x => x.prioridad));
-  const [{texto}] = porDecir.splice(porDecir.findIndex(x => x.prioridad === max), 1);
-  const u = new SpeechSynthesisUtterance(texto);
+  const [item] = porDecir.splice(porDecir.findIndex(x => x.prioridad === max), 1);
+  const texto = item.texto, u = new SpeechSynthesisUtterance(texto);
   const voz = vocesDisponibles().find(v => v.voiceURI === AJ.voz) || vocesDisponibles()[0];
   if (voz) { u.voice = voz; u.lang = voz.lang; } else u.lang = 'es-ES';
-  u.rate = AJ.velocidad; u.pitch = AJ.tono; u.volume = AJ.volumen;
-  u.onend = u.onerror = () => { if (hablando === u) { hablando = null; setTimeout(siguienteFrase, 250); } };
+  u.rate = AJ.velocidad; u.pitch = Math.min(2, AJ.tono * (item.tono || 1)); u.volume = AJ.volumen;
+  u.onstart = () => item.al?.();
+  u.onend = u.onerror = () => { item.fin?.(); if (hablando === u) { hablando = null; setTimeout(siguienteFrase, 250); } };
   hablando = u; finHabla = Date.now() + 4000 + texto.length * 130 / AJ.velocidad;
   speechSynthesis.speak(u);
 }
 setInterval(() => hayVoz && siguienteFrase(), 1000);
-function callar() { porDecir.length = 0; hablando = null; if (hayVoz) speechSynthesis.cancel(); }
+function callar() { porDecir.length = 0; hablando = null; ritmo(false); if (hayVoz) speechSynthesis.cancel(); }
 
 // ----- Filtros -----
 const lista = t => sinTilde(t).split(/[,\n]+/).map(x => x.trim()).filter(Boolean);
@@ -1456,8 +1471,10 @@ function saludar(d) {
 Object.assign(window.juego, {
   chat(d) {
     recordar(d);
+    ultimoChat = Date.now();
     if (esMudo(d) || tienePalabraFea(d.texto) || (AJ.sinEnlaces && /(https?:|www\.|\.(com|net|org|pe|io|me|ly)\b)/i.test(d.texto))) return;
     burbuja(d, d.texto);
+    comentarioIA(d);
     if (!AJ.leer || !(esVip(d) || FILTRO[AJ.quien]?.(d))) return;
     const antes = ultimoLeido.get(claveDe(d)) || 0;
     if (!esVip(d) && Date.now() - antes < AJ.pausaPersona * 1000) return;
@@ -1466,23 +1483,33 @@ Object.assign(window.juego, {
     ultimoLeido.set(claveDe(d), Date.now());
     decir(AJ.decirNombre ? `${nombreHablado(d.usuario)} dice: ${t}` : t);
   },
-  entra(d) { recordar(d); saludar(d); },
+  entra(d) {
+    recordar(d);
+    if (!(AJ.ia && AJ.iaLlegadas)) return saludar(d);
+    if (esMudo(d) || saludados.has(claveDe(d))) return;
+    saludados.add(claveDe(d));
+    burbuja(d, '👋 llegó al live');
+    anotarEvento('llega', nombreHablado(d.usuario));
+  },
   sigue(d) {
     d.sigue = true; recordar(d);
     if (esMudo(d)) return;
     burbuja(d, '➕ te empezó a seguir');
-    if (AJ.graciasSigue) decir(`Gracias ${nombreHablado(d.usuario)} por seguirme`, 2);
+    if (AJ.ia && AJ.iaRegalos) anotarEvento('sigue', nombreHablado(d.usuario));
+    else if (AJ.graciasSigue) decir(`Gracias ${nombreHablado(d.usuario)} por seguirme`, 2);
   },
   comparte(d) {
     recordar(d);
     if (esMudo(d)) return;
     burbuja(d, '📤 compartió el live');
-    if (AJ.graciasComparte) decir(`Gracias ${nombreHablado(d.usuario)} por compartir`, 2);
+    if (AJ.ia && AJ.iaRegalos) anotarEvento('comparte', nombreHablado(d.usuario));
+    else if (AJ.graciasComparte) decir(`Gracias ${nombreHablado(d.usuario)} por compartir`, 2);
   },
 });
 let ultimoGracias = '', tGracias = 0;
 function vozRegalo(r, g, guion) {
   regaladores.add(r.id);
+  if (AJ.ia && AJ.iaRegalos) return;
   if (guion && AJ.anunciar) decir(`${guion.texto.replace(/[^\p{L}\p{N} ]/gu, '').trim()} ${nombreHablado(r.usuario)}`, 3);
   const k = r.usuario + '|' + r.nombre;
   if (!AJ.graciasRegalo || (k === ultimoGracias && Date.now() - tGracias < 6000)) return;   // un combo se agradece una vez
@@ -1490,11 +1517,136 @@ function vozRegalo(r, g, guion) {
   decir(`Gracias ${nombreHablado(r.usuario)} por el regalo ${r.nombre}`, 3);
 }
 
+// ===== Presentadora con IA =====
+const CARA_IA = `<svg viewBox="0 0 64 64" aria-hidden="true">
+<circle cx="32" cy="32" r="31" fill="#3b1a7a"/><path d="M9 38C6 16 19 5 32 5s26 11 23 33c-1 9-5 17-9 20V30H18v28c-4-3-8-11-9-20z" fill="#ff4fb0"/>
+<ellipse cx="32" cy="35" rx="17" ry="20" fill="#ffd2b0"/><path d="M15 31c1-15 9-20 17-20s17 5 17 21c-7-1-13-6-16-12-3 6-10 10-18 11z" fill="#ff4fb0"/>
+<g fill="#2a1145"><ellipse cx="25" cy="36" rx="2.6" ry="3.4"/><ellipse cx="39" cy="36" rx="2.6" ry="3.4"/></g>
+<g fill="#fff"><circle cx="26" cy="34.8" r="1"/><circle cx="40" cy="34.8" r="1"/></g>
+<g fill="#ff8f9c" opacity=".55"><circle cx="21" cy="43" r="3"/><circle cx="43" cy="43" r="3"/></g>
+<ellipse class="boca" cx="32" cy="47" rx="5" ry="1.8" fill="#a3174f"/>
+<path d="M10 36c0-32 44-32 44 0" fill="none" stroke="#5ee7ff" stroke-width="3"/><g fill="#5ee7ff"><rect x="6" y="31" width="7" height="13" rx="3"/><rect x="51" y="31" width="7" height="13" rx="3"/></g></svg>`;
+const presentadora = crea('div', ''); presentadora.id = 'presentadora';
+const cartelIA = crea('p', ''), caraIA = crea('div', '', 'cara'); caraIA.innerHTML = CARA_IA;
+presentadora.append(caraIA, cartelIA); $('zona').append(presentadora);
+const pendientesIA = [];
+let pensando = false, ultimaIA = Date.now(), ultimoChat = Date.now(), tCartel, baseRap = null, errorIA = '';
+const nombreIA = () => (AJ.iaNombre || 'Luna').trim().slice(0, 20) || 'Luna';
+function pintarPresentadora() {
+  presentadora.classList.toggle('activa', AJ.ia);
+  if (!AJ.ia) cartelIA.textContent = '';
+}
+function mostrarIA(texto) {
+  cartelIA.replaceChildren(crea('b', nombreIA() + ' · IA'), crea('span', ' ' + texto));
+  presentadora.classList.add('habla'); clearTimeout(tCartel);
+  tCartel = setTimeout(() => { cartelIA.textContent = ''; presentadora.classList.remove('habla'); }, 3500 + texto.length * 75);
+}
+function ritmo(activo) {                         // base de rap hecha con sonidos propios
+  clearInterval(baseRap); baseRap = null;
+  if (!activo || !audio || silencio) return;
+  let paso = 0;
+  baseRap = setInterval(() => {
+    if (paso % 4 === 0) tono(70, .16, 'sine', 0, .25); else if (paso % 4 === 2) tono(190, .07, 'triangle', 0, .16);
+    tono(paso % 8 < 4 ? 523 : 392, .04, 'square', 0, .025);
+    if (++paso > 90) ritmo(false);
+  }, 240);
+}
+const estadoJuego = () => `nivel ${nivel}, ${movs} movimientos restantes, ${puntos} de ${meta()} puntos`;
+// ----- Apodos: se guardan en el celular para llamar igual a cada persona -----
+const apodos = (() => { try { return new Map(JSON.parse(localStorage.getItem('gemas-apodos'))); } catch { return new Map(); } })();
+function ponerApodo(nombre, apodo) {
+  if (!apodo || tienePalabraFea(apodo) || apodos.has(nombre)) return;
+  apodos.set(nombre, apodo.slice(0, 24));
+  if (apodos.size > 300) apodos.delete(apodos.keys().next().value);
+  try { localStorage.setItem('gemas-apodos', JSON.stringify([...apodos])); } catch {}
+}
+const conApodo = x => ({...x, apodo: AJ.iaApodos ? apodos.get(x.usuario) : undefined});
+let esperaIA = 0;                                // si la IA falla, un rato se usan frases simples
+async function hablaIA(tipo, mensajes = [], eventos = []) {
+  if (!AJ.ia || pensando) return false;
+  pensando = true; ultimaIA = Date.now();
+  try {
+    const r = await fetch(leer().replace(/^ws/, 'http').replace(/\/+$/, '') + '/ia', {
+      method:'POST', headers:{'content-type':'text/plain'}, signal:AbortSignal.timeout(18000),
+      body:JSON.stringify({tipo, mensajes:mensajes.map(conApodo), eventos:eventos.map(conApodo), apodos:AJ.iaApodos,
+        nombre:nombreIA(), estilo:AJ.iaEstilo, juego:estadoJuego()}),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    errorIA = ''; esperaIA = 0;
+    const presentes = new Set([...mensajes, ...eventos].map(x => x.usuario));
+    for (const [n, a] of d.apodos || []) if (presentes.has(n)) ponerApodo(n, a);
+    if (!AJ.ia || tienePalabraFea(d.texto)) return true;
+    const rap = tipo === 'cancion';
+    mostrarIA(d.texto.replace(/\n/g, ' / '));
+    decir(d.texto.replace(/[,;]?\n/g, ', '), eventos.length ? 3 : 2, rap ? {tono:1.25, al:() => ritmo(true), fin:() => ritmo(false)} : {tono:1.1});
+    return true;
+  } catch (e) {
+    errorIA = e.message && !/fetch|JSON|abort|timed/i.test(e.message) ? e.message : 'No pude conectar con tu Space (¿ya subiste el server.js nuevo?)';
+    esperaIA = Date.now() + 30000;
+    fraseSimple(eventos);
+    return false;
+  } finally { pensando = false; ultimaIA = Date.now(); }
+}
+function fraseSimple(eventos) {                  // respaldo sin IA: nadie se queda sin saludo ni gracias
+  const nombres = clase => [...new Set(eventos.filter(e => e.clase === clase).map(e => e.usuario))].slice(0, 3).join(', ');
+  const frases = [['regalo', 'Gracias por el regalo'], ['sigue', 'Gracias por seguirme'], ['comparte', 'Gracias por compartir'], ['llega', 'Bienvenidos al live']]
+    .filter(([c]) => nombres(c)).map(([c, f]) => `${f}, ${nombres(c)}`);
+  if (frases.length) decir(frases.join('. '), 2);
+}
+// ----- Lo que pasa en el live y la anfitriona debe comentar -----
+let eventosIA = [], ultimaLlegada = 0;
+function anotarEvento(clase, usuario, extra = {}) {
+  const previo = eventosIA.find(e => e.clase === clase && e.usuario === usuario && e.regalo === extra.regalo);
+  if (previo) { if (extra.cantidad) { previo.cantidad += extra.cantidad; previo.monedas += extra.monedas; } previo.t = Date.now(); }
+  else eventosIA.push({clase, usuario, ...extra, t:Date.now()});
+  const llegadas = eventosIA.filter(e => e.clase === 'llega');
+  if (llegadas.length > 4) eventosIA.splice(eventosIA.indexOf(llegadas[0]), 1);
+  if (eventosIA.length > 12) eventosIA.shift();
+  if (clase !== 'llega') ultimoChat = Date.now();
+}
+function regaloIA(nombre, usuario, cantidad, diamantes, malo, valor) {
+  if (!AJ.ia || !AJ.iaRegalos || AJ.mudos.includes(usuario)) return;
+  anotarEvento('regalo', nombreHablado(usuario), {regalo:nombre, cantidad, monedas:(diamantes || valor || 1) * cantidad, bando:malo ? 'villano' : 'heroe'});
+}
+function comentarioIA(d) {                       // decide si le toca responder este mensaje
+  ultimoChat = Date.now();
+  if (!AJ.ia || esMudo(d)) return;
+  const llaman = sinTilde(d.texto).includes(sinTilde(nombreIA()));
+  const toca = llaman || (AJ.iaResponde === 'todos') || (AJ.iaResponde === 'filtro' && (esVip(d) || !!FILTRO[AJ.quien]?.(d)));
+  const t = textoHablado(d.texto);
+  if (!toca || !t) return;
+  pendientesIA.push({usuario:nombreHablado(d.usuario), texto:t, t:Date.now(), llaman});
+  pendientesIA.sort((a, b) => a.llaman - b.llaman || a.t - b.t);      // quien la llama por su nombre entra al final: es la más reciente
+  if (pendientesIA.length > 5) pendientesIA.shift();
+}
+setInterval(() => {
+  if (!AJ.ia || pensando || hablando || porDecir.length || document.hidden) return;
+  const ahora = Date.now(), pasado = ahora - ultimaIA;
+  eventosIA = eventosIA.filter(e => ahora - e.t < (e.clase === 'llega' ? 40000 : 90000));
+  while (pendientesIA.length && ahora - pendientesIA[0].t > 60000) pendientesIA.shift();
+  if (ahora < esperaIA) return void fraseSimple(eventosIA.splice(0));
+
+  const importantes = eventosIA.some(e => e.clase !== 'llega');
+  const grande = AJ.iaCanta && eventosIA.find(e => e.clase === 'regalo' && e.monedas >= AJ.iaCanta);
+  if (grande && pasado > 4000) { eventosIA.splice(eventosIA.indexOf(grande), 1); return void hablaIA('cancion', [], [grande]); }
+  const hayLlegada = eventosIA.length && ahora - ultimaLlegada > 25000;
+  if ((importantes && pasado > Math.min(6, AJ.iaPausa) * 1000) || ((pendientesIA.length || hayLlegada) && pasado > AJ.iaPausa * 1000)) {
+    eventosIA.sort((a, b) => (a.clase === 'llega') - (b.clase === 'llega') || (b.monedas || 0) - (a.monedas || 0));
+    const eventos = eventosIA.splice(0, 6), mensajes = pendientesIA.splice(0);
+    if (eventos.some(e => e.clase === 'llega')) ultimaLlegada = ahora;
+    const canta = mensajes.some(m => m.llaman && /\b(canta|cancion|rap|rapea)\b/.test(sinTilde(m.texto)));
+    return void hablaIA(canta ? 'cancion' : 'chat', mensajes, eventos);
+  }
+  // si nadie escribe, anima el live (se detiene tras 10 minutos sin actividad, para no gastar el cupo)
+  if (AJ.iaSola && pasado > AJ.iaSola * 1000 && ahora - ultimoChat > 20000 && ahora - ultimoChat < 600000) hablaIA('chiste');
+}, 1000);
+
 // ===== Panel de configuración =====
 const QUIEN = [['todos', 'Todos'], ['seguidores', 'Solo mis seguidores'], ['donadores', 'Solo los que regalaron'], ['top', 'Solo el Top 5'],
   ['equipo', 'Moderadores y suscriptores'], ['comando', 'Solo mensajes con ! (ej: !hola)'], ['elegidos', 'Solo los que yo elija ⭐']];
 function campo(texto, el, clase) { const l = crea('label', '', clase); l.append(crea('span', texto), el); return l; }
-function cambiarAJ(k, v) { AJ[k] = v; guardarAJ(); hud(); if (k === 'leer' || k === 'quien') porDecir.length = 0; }
+function cambiarAJ(k, v) { AJ[k] = v; guardarAJ(); hud(); if (k === 'leer' || k === 'quien') porDecir.length = 0; if (k === 'ia') { pintarPresentadora(); if (!v) callar(); ultimaIA = ultimoChat = Date.now(); } }
 function casilla(k, texto) {
   const i = crea('input'); i.type = 'checkbox'; i.checked = !!AJ[k]; i.onchange = () => cambiarAJ(k, i.checked);
   return campo(texto, i);
@@ -1534,6 +1686,13 @@ function pintarGente(caja) {
 }
 const PRUEBA = {usuario:'María', cuenta:'maria_prueba', sigue:true, regalador:true, mod:true};
 function abrirAjustes() {
+  const avisoIA = crea('small', errorIA ? '⚠️ ' + errorIA : 'Los comentarios que responde se envían a Google Gemini.');
+  async function probarIA(tipo) {
+    if (!AJ.ia) return void (avisoIA.textContent = 'Primero marca "Activar presentadora".');
+    if (pensando) return;
+    avisoIA.textContent = 'Pensando…'; callar(); await hablaIA(tipo);
+    avisoIA.textContent = errorIA ? '⚠️ ' + errorIA : '✅ Respondió. Cierra el panel para verla.';
+  }
   const c = $('ajustes').querySelector('.cuerpo'), voces = crea('div', ''), gente = crea('div', '', 'gente');
   const pintarVoces = () => voces.replaceChildren(opciones('voz', 'Voz', [['', 'La del celular'], ...vocesDisponibles().map(v => [v.voiceURI, `${v.name} (${v.lang})`])]));
   pintarVoces(); if (hayVoz) speechSynthesis.onvoiceschanged = pintarVoces;
@@ -1542,6 +1701,15 @@ function abrirAjustes() {
   c.replaceChildren(
     ...(!hayVoz ? [crea('small', '⚠️ Este navegador no puede hablar. Abre el juego en Chrome o Safari.')] : []),
     ...(versionServidor === 1 ? [crea('small', '⚠️ Tu servidor es la versión anterior: sube el nuevo server.js para recibir chat, entradas y seguidores.')] : []),
+    crea('h3', '🤖 PRESENTADORA CON IA'), casilla('ia', 'Activar presentadora'), escrito('iaNombre', 'Su nombre'),
+    opciones('iaEstilo', 'Personalidad', [['divertida', 'Divertida'], ['picara', 'Bromista'], ['tierna', 'Tierna'], ['animadora', 'Animadora']]),
+    opciones('iaResponde', '¿A quién responde?', [['todos', 'A todos'], ['nombre', 'Solo si la llaman por su nombre'], ['filtro', 'A los que elegí en "Leer el chat"']]),
+    casilla('iaRegalos', 'Comenta regalos, seguidores y compartidos'), casilla('iaLlegadas', 'Recibe a quienes entran'), casilla('iaApodos', 'Pone apodos'),
+    opciones('iaCanta', 'Le canta a quien regala', [[0, 'Nunca'], [1, 'Cualquier regalo'], [30, '30 monedas o más'], [100, '100 o más'], [500, '500 o más']]),
+    barra('iaPausa', 'Segundos entre respuestas', 5, 60, 5), barra('iaSola', 'Chiste si nadie escribe (segundos, 0 = no)', 0, 300, 30),
+    fila(boton('🌹 Probar regalo', () => { if (!AJ.ia) return void (avisoIA.textContent = 'Primero marca "Activar presentadora".'); regaloIA('Rose', 'María', 5, 1, false, 1); avisoIA.textContent = 'Cierra el panel: en unos segundos lo comenta.'; }),
+      boton('👋 Que salude', () => probarIA('saludo')), boton('😂 Chiste', () => probarIA('chiste')), boton('🎤 Que cante', () => probarIA('cancion'))),
+    avisoIA,
     crea('h3', '💬 LEER EL CHAT'), casilla('leer', 'Leer el chat en voz alta'), opciones('quien', '¿A quién leo?', QUIEN),
     casilla('decirNombre', 'Decir el nombre antes'), casilla('burbuja', 'Mostrar el mensaje en pantalla'),
     crea('h3', '👥 ELEGIR PERSONAS'), crea('small', '⭐ = siempre la leo y saludo · 🚫 = nunca'), gente,
@@ -1563,13 +1731,13 @@ function abrirAjustes() {
     fila(boton('💬 Mensaje', probar(() => juego.chat({...PRUEBA, texto:'!hola que buen juego 😍'}))),
       boton('👋 Llega', probar(() => juego.entra(PRUEBA))), boton('➕ Sigue', () => juego.sigue({...PRUEBA})),
       boton('📤 Comparte', () => juego.comparte(PRUEBA))),
-    fila(boton('🏆 Borrar Top y victorias', () => {
-      if (!confirm('¿Borrar el Top 5 y las victorias del live?')) return;
+    fila(boton('🏆 Borrar Top y apodos', () => {
+      if (!confirm('¿Borrar el Top 5, las victorias y los apodos?')) return;
       ayudaLive.clear(); contraLive.clear(); victorias.h = victorias.v = 0;
-      try { localStorage.removeItem('gemas-top'); } catch {} marcador(); pintarBatalla();
+      apodos.clear(); try { localStorage.removeItem('gemas-apodos'); localStorage.removeItem('gemas-top'); } catch {} marcador(); pintarBatalla();
     }), boton('↺ Ajustes de fábrica', () => {
       if (!confirm('¿Volver a los ajustes de fábrica?')) return;
-      callar(); Object.assign(AJ, structuredClone(BASE)); guardarAJ(); hud(); abrirAjustes();
+      callar(); Object.assign(AJ, structuredClone(BASE)); pintarPresentadora(); guardarAJ(); hud(); abrirAjustes();
     })),
   );
   $('ajustes').classList.add('ver');
@@ -1580,6 +1748,7 @@ addEventListener('pointerdown', () => {          // el celular solo deja hablar 
   if (hayVoz && !speechSynthesis.speaking) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
 }, {once:true});
 
+pintarPresentadora();
 conectarTikTok(leer());
 tablero(); hud(); marcador(); ajustar(); dibujar();
 </script>
