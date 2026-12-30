@@ -186,13 +186,23 @@ img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margi
 #ajustes.ver{display:flex}
 #ajustes header{display:flex;align-items:center;justify-content:space-between;padding:max(10px,env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid #ffffff22}
 #ajustes h2{margin:0;font-size:18px}
+#ajustes nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px 10px;border-bottom:1px solid #ffffff22}
+#ajustes nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;border-radius:12px;background:#ffffff10;border:1px solid #ffffff1f;box-shadow:none;color:#fff;font-size:10.5px;font-weight:700;min-width:0}
+#ajustes nav i{font-style:normal;font-size:20px;line-height:1}
+#ajustes nav button.activa{background:linear-gradient(#ff5fd8,#8b3dff);border-color:#fff8;box-shadow:0 0 12px #c04dff88}
+#ajustes .grupo{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:14px;padding:4px 12px 10px;margin-top:10px}
+#ajustes .grupo h3{margin:8px 0 2px}
+#ajustes .grupo label:last-child{border-bottom:0}
 #ajustes .cuerpo{flex:1;overflow-y:auto;padding:4px 12px 30px;-webkit-overflow-scrolling:touch}
 #ajustes h3{margin:18px 0 6px;font-size:14px;color:#ffe45c;letter-spacing:.5px}
 #ajustes label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;font-size:14px;border-bottom:1px solid #ffffff14}
 #ajustes label.ancho{flex-direction:column;align-items:stretch;gap:6px}
 #ajustes select,#ajustes input[type=text],#ajustes textarea{font:inherit;font-size:14px;color:#fff;background:#2b1760;border:1px solid #ffffff44;border-radius:9px;padding:8px;max-width:62%;min-width:0;user-select:text;-webkit-user-select:text}
 #ajustes .ancho input,#ajustes .ancho textarea{max-width:none}
-#ajustes input[type=checkbox]{width:24px;height:24px;accent-color:#3ddc84;flex:none}
+#ajustes input[type=checkbox]{appearance:none;-webkit-appearance:none;width:44px;height:26px;flex:none;margin:0;border-radius:13px;background:#ffffff2e;position:relative;cursor:pointer;transition:background .2s}
+#ajustes input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:transform .2s}
+#ajustes input[type=checkbox]:checked{background:#3ddc84}
+#ajustes input[type=checkbox]:checked::after{transform:translateX(18px)}
 #ajustes input[type=range]{width:52%;accent-color:#ff4fd8}
 #ajustes output{min-width:38px;text-align:right;font-weight:700}
 #ajustes button{flex:none;width:auto;height:auto;padding:9px 12px;font-size:13px;margin:0}
@@ -2259,6 +2269,7 @@ function pintarGente(caja) {
   caja.replaceChildren(...filas.length ? filas : [crea('small', 'Aquí aparecerán las personas que escriban o entren a tu live.')]);
 }
 const PRUEBA = {usuario:'María', cuenta:'maria_prueba', sigue:true, regalador:true, mod:true};
+let pestana = 'pixi';
 function abrirAjustes() {
   const avisoIA = crea('small', iaCaida ? `⚠️ ${errorIA}. ${cupoAgotado ? 'Sin cupo por hoy' : 'Sin respuesta'}: mientras, se lee el chat y se saluda con frases simples. Vuelve solo.`
     : errorIA ? '⚠️ ' + errorIA : 'Los comentarios que responde se envían a Google Gemini.');
@@ -2268,60 +2279,95 @@ function abrirAjustes() {
     avisoIA.textContent = 'Pensando…'; callar(); await hablaIA(tipo);
     avisoIA.textContent = errorIA ? '⚠️ ' + errorIA : '✅ Respondió. Cierra el panel para verlo.';
   }
-  const c = $('ajustes').querySelector('.cuerpo'), voces = crea('div', ''), gente = crea('div', '', 'gente');
+  const panel = $('ajustes'), c = panel.querySelector('.cuerpo'), voces = crea('div', ''), gente = crea('div', '', 'gente');
   const pintarVoces = () => voces.replaceChildren(opciones('voz', 'Voz', [['', 'La del celular'], ...vocesDisponibles().map(v => [v.voiceURI, `${v.name} (${v.lang})`])]));
   pintarVoces(); if (hayVoz) speechSynthesis.onvoiceschanged = pintarVoces;
-  pintarGente(gente);
   const probar = f => () => { saludados.clear(); ultimoLeido.clear(); ultimoSaludo = 0; f(); };
-  c.replaceChildren(
-    ...(!hayVoz ? [crea('small', '⚠️ Este navegador no puede hablar. Abre el juego en Chrome o Safari.')] : []),
-    ...(versionServidor === 1 ? [crea('small', '⚠️ Tu servidor es la versión anterior: sube el nuevo server.js para recibir chat, entradas y seguidores.')] : []),
-    crea('h3', '🎙️ MUÑECO ANIMADOR'), casilla('ia', 'Activar voz con IA'), casilla('luna', 'Mostrar el muñeco (con gestos)'), escrito('iaNombre', 'Su nombre'),
-    crea('small', !enVivo ? 'Sin live conectado: no habla sola.' : espectadores === null ? 'Solo habla sola si hubo actividad hace poco.' : `Mirando ahora: ${espectadores}. Sin espectadores no habla sola.`),
-    opciones('iaEstilo', 'Personalidad', [['divertida', 'Alegre'], ['picara', 'Bromista'], ['tierna', 'Tierno'], ['animadora', 'Con energía']]),
-    opciones('iaResponde', '¿A quién responde?', [['todos', 'A todos'], ['nombre', 'Solo si la llaman por su nombre'], ['filtro', 'A los que elegí en "Leer el chat"']]),
-    casilla('iaRegalos', 'Comenta regalos, seguidores y compartidos'), casilla('iaLlegadas', 'Recibe a quienes entran'), casilla('iaApodos', 'Pone apodos'), casilla('iaJuego', 'Comenta lo que pasa en el juego'),
-    opciones('iaCanta', 'Le canta a quien regala', [[0, 'Nunca'], [1, 'Cualquier regalo'], [30, '30 monedas o más'], [100, '100 o más'], [500, '500 o más']]),
-    barra('iaPausa', 'Segundos entre respuestas', 5, 60, 5), barra('iaSola', 'Chiste si nadie escribe (segundos, 0 = no)', 0, 300, 30),
-    fila(boton('🌹 Probar regalo', () => { if (!AJ.ia) return void (avisoIA.textContent = 'Primero marca "Activar voz con IA".'); regaloIA('Rose', 'María', 5, 1, false, 1); avisoIA.textContent = 'Cierra el panel: en unos segundos lo comenta.'; }),
-      boton('👋 Que salude', () => probarIA('saludo')), boton('😂 Chiste', () => probarIA('chiste')), boton('🎤 Que cante', () => probarIA('cancion'))),
-    avisoIA,
-    crea('h3', '🎥 PIXI ME IMITA'), crea('small', 'La cámara se analiza en tu celular: no se muestra ni se envía. Apaga la cámara de TikTok antes de activarla.'),
-    fila(boton('🎥 Activar cámara', encenderCamara), boton('⏹ Apagar', apagarCamara), boton('🎯 Centrar', () => { if (camara) { camara.centro = null; camara.muestras = null; decirEstado('Mira de frente, con la cara relajada…'); } })),
-    avisoCamara = crea('small', estadoCamara),
-    casilla('imitaManos', 'Imitar también las manos'), casilla('espejo', 'Modo espejo'), casilla('callaAlImitar', 'La voz automática calla mientras me imita'),
-    casilla('grande', 'Pixi grande mientras me imita'),
-    crea('h3', '💬 LEER EL CHAT'), casilla('leer', 'Leer el chat en voz alta'), opciones('quien', '¿A quién leo?', QUIEN),
-    casilla('decirNombre', 'Decir el nombre antes'), casilla('verTexto', 'Mostrar en pantalla los mensajes y lo que ella dice'),
-    crea('h3', '👥 ELEGIR PERSONAS'), crea('small', '⭐ = siempre la leo y saludo · 🚫 = nunca'), gente,
-    crea('h3', '👋 SALUDOS Y GRACIAS'),
-    opciones('llegada', 'Saludar al que llega', [['no', 'No saludar'], ['todos', 'A todos'], ['seguidores', 'A mis seguidores'], ['donadores', 'A los que regalaron']]),
-    escrito('fraseLlegada', 'Frase de bienvenida ({nombre} = su nombre)'),
-    casilla('graciasRegalo', 'Agradecer los regalos'), casilla('graciasSigue', 'Agradecer a quien me sigue'),
-    casilla('graciasComparte', 'Agradecer a quien comparte'), casilla('anunciar', 'Anunciar héroes y villanos'),
-    crea('h3', '🔊 VOZ'), voces, barra('velocidad', 'Velocidad', .6, 1.6, .1), barra('tono', 'Tono', .5, 1.8, .1),
-    barra('volumen', 'Volumen de la voz', .1, 1, .1, v => Math.round(v * 100) + '%'),
-    fila(boton('▶ Probar voz', () => { callar(); silencio ? avisar('El sonido está apagado') : decir('Hola, así voy a leer tu chat', 3); }), boton('⏹ Callar', callar)),
-    crea('h3', '🛡️ FILTROS'), escrito('prohibidas', 'Palabras que no se leen ni se muestran (separadas por coma)', true),
-    casilla('sinEnlaces', 'No leer enlaces'), barra('largo', 'Largo máximo del mensaje', 30, 200, 10),
-    barra('pausaPersona', 'Espera por persona (segundos)', 0, 60, 5),
-    crea('h3', '🎮 JUEGO'), barra('metaTaps', 'Taps para ganar movimientos', 100, 2000, 100), barra('movsTaps', 'Movimientos que dan', 1, 10, 1),
-    barra('rescate', 'Segundos para salvarte', 10, 60, 5), barra('efectos', 'Volumen de efectos', 0, 1, .1, v => Math.round(v * 100) + '%'),
-    casilla('personajes', 'Personajes animados (apágalo si va lento)'),
-    crea('h3', '🧪 PROBAR SIN ESTAR EN LIVE'), crea('small', 'Cierra el panel para ver la burbuja.'),
-    fila(boton('💬 Mensaje', probar(() => juego.chat({...PRUEBA, texto:'!hola que buen juego 😍'}))),
-      boton('👋 Llega', probar(() => juego.entra(PRUEBA))), boton('➕ Sigue', () => juego.sigue({...PRUEBA})),
-      boton('📤 Comparte', () => juego.comparte(PRUEBA))),
-    fila(boton('🏆 Borrar Top y apodos', () => {
-      if (!confirm('¿Borrar el Top 5, las victorias y los apodos?')) return;
-      ayudaLive.clear(); contraLive.clear(); victorias.h = victorias.v = 0;
-      apodos.clear(); try { localStorage.removeItem('gemas-apodos'); localStorage.removeItem('gemas-top'); } catch {} marcador(); pintarBatalla();
-    }), boton('↺ Ajustes de fábrica', () => {
-      if (!confirm('¿Volver a los ajustes de fábrica?')) return;
-      callar(); Object.assign(AJ, structuredClone(BASE)); pintarPresentadora(); guardarAJ(); hud(); abrirAjustes();
-    })),
-  );
-  $('ajustes').classList.add('ver');
+  const grupo = (titulo, ...cosas) => { const d = crea('section', '', 'grupo'); d.append(crea('h3', titulo), ...cosas); return d; };
+  const nota = t => crea('small', t);
+  const alCerrar = () => nota('Cierra el panel para ver y oír la prueba.');
+
+  // una pestaña por cada tema: [clave, icono, nombre, qué muestra]
+  const PESTANAS = [
+    ['pixi', '🤖', 'Pixi', () => [
+      grupo('Tu muñeco', casilla('luna', 'Mostrar el muñeco'), casilla('ia', 'Activar voz con IA'), escrito('iaNombre', 'Su nombre'),
+        opciones('iaEstilo', 'Personalidad', [['divertida', 'Alegre'], ['picara', 'Bromista'], ['tierna', 'Tierno'], ['animadora', 'Con energía']]), avisoIA),
+      grupo('Cuándo habla', barra('iaPausa', 'Segundos entre respuestas', 5, 60, 5), barra('iaSola', 'Chiste si nadie escribe (segundos, 0 = no)', 0, 300, 30),
+        casilla('iaJuego', 'Comenta lo que pasa en el juego'),
+        nota(!enVivo ? 'Sin live conectado: no habla sola.' : espectadores === null ? 'Solo habla sola si hubo actividad hace poco.' : `Mirando ahora: ${espectadores}. Sin espectadores no habla sola.`)),
+      grupo('Probar', fila(boton('👋 Que salude', () => probarIA('saludo')), boton('😂 Chiste', () => probarIA('chiste')), boton('🎤 Que cante', () => probarIA('cancion')))),
+    ]],
+    ['chat', '💬', 'Chat', () => [
+      grupo('Con la voz del celular', casilla('leer', 'Leer el chat en voz alta'), opciones('quien', '¿A quién leo?', QUIEN), casilla('decirNombre', 'Decir el nombre antes')),
+      grupo('Con Pixi (IA)', opciones('iaResponde', '¿A quién responde?', [['todos', 'A todos'], ['nombre', 'Solo si la llaman por su nombre'], ['filtro', 'A los elegidos en "¿A quién leo?"']])),
+      grupo('Pantalla', casilla('verTexto', 'Mostrar los mensajes y lo que dice')),
+      grupo('Probar', fila(boton('💬 Mensaje de prueba', probar(() => juego.chat({...PRUEBA, texto:'!hola que buen juego 😍'})))), alCerrar()),
+    ]],
+    ['llegadas', '👋', 'Llegadas', () => [
+      grupo('Con la voz del celular', opciones('llegada', 'Saludar al que llega', [['no', 'No saludar'], ['todos', 'A todos'], ['seguidores', 'A mis seguidores'], ['donadores', 'A los que regalaron']]),
+        escrito('fraseLlegada', 'Frase de bienvenida ({nombre} = su nombre)')),
+      grupo('Con Pixi (IA)', casilla('iaLlegadas', 'Recibe a quienes entran'), casilla('iaApodos', 'Pone apodos')),
+      grupo('Probar', fila(boton('👋 Alguien llega', probar(() => juego.entra(PRUEBA)))), alCerrar()),
+    ]],
+    ['regalos', '🎁', 'Regalos', () => [
+      grupo('Con la voz del celular', casilla('graciasRegalo', 'Agradecer los regalos'), casilla('anunciar', 'Anunciar héroes y villanos')),
+      grupo('Con Pixi (IA)', casilla('iaRegalos', 'Comenta regalos, seguidores y compartidos'),
+        opciones('iaCanta', 'Le canta a quien regala', [[0, 'Nunca'], [1, 'Cualquier regalo'], [30, '30 o más'], [100, '100 o más'], [500, '500 o más']])),
+      grupo('Probar', fila(boton('🌹 Regalo de prueba', probar(() => juego.regalo('Rose', 'María')))), nota('El regalo de prueba también hace efecto en el juego.'), alCerrar()),
+    ]],
+    ['seguir', '➕', 'Seguidores', () => [
+      grupo('Con la voz del celular', casilla('graciasSigue', 'Agradecer a quien me sigue'), casilla('graciasComparte', 'Agradecer a quien comparte')),
+      grupo('Con Pixi (IA)', casilla('iaRegalos', 'Comenta regalos, seguidores y compartidos'), nota('Es la misma casilla que en Regalos.')),
+      grupo('Probar', fila(boton('➕ Alguien sigue', () => juego.sigue({...PRUEBA})), boton('📤 Comparte', () => juego.comparte(PRUEBA))), alCerrar()),
+    ]],
+    ['juego', '🎮', 'Juego', () => [
+      grupo('Taps', barra('metaTaps', 'Taps para ganar movimientos', 100, 2000, 100), barra('movsTaps', 'Movimientos que dan', 1, 10, 1)),
+      grupo('Partida', barra('rescate', 'Segundos para salvarte', 10, 60, 5), barra('efectos', 'Volumen de efectos', 0, 1, .1, v => Math.round(v * 100) + '%'),
+        casilla('personajes', 'Personajes animados (apágalo si va lento)')),
+      grupo('Borrar', fila(boton('🏆 Borrar Top y apodos', () => {
+          if (!confirm('¿Borrar el Top 5, las victorias y los apodos?')) return;
+          ayudaLive.clear(); contraLive.clear(); victorias.h = victorias.v = 0;
+          apodos.clear(); try { localStorage.removeItem('gemas-apodos'); localStorage.removeItem('gemas-top'); } catch {} marcador(); pintarBatalla();
+        }), boton('↺ Ajustes de fábrica', () => {
+          if (!confirm('¿Volver a los ajustes de fábrica?')) return;
+          callar(); Object.assign(AJ, structuredClone(BASE)); pintarPresentadora(); guardarAJ(); hud(); abrirAjustes();
+        }))),
+    ]],
+    ['voz', '🔊', 'Voz', () => [
+      grupo('Voz del celular', voces, barra('velocidad', 'Velocidad', .6, 1.6, .1), barra('tono', 'Tono', .5, 1.8, .1),
+        barra('volumen', 'Volumen de la voz', .1, 1, .1, v => Math.round(v * 100) + '%')),
+      grupo('Probar', fila(boton('▶ Probar voz', () => { callar(); silencio ? avisar('El sonido está apagado') : decir('Hola, así voy a leer tu chat', 3); }), boton('⏹ Callar', callar))),
+    ]],
+    ['camara', '🎥', 'Cámara', () => [
+      grupo('Pixi me imita', nota('La cámara se analiza en tu celular: no se muestra ni se envía. Apaga la cámara de TikTok antes de activarla.'),
+        fila(boton('🎥 Activar cámara', encenderCamara), boton('⏹ Apagar', apagarCamara), boton('🎯 Centrar', () => { if (camara) { camara.centro = null; camara.muestras = null; decirEstado('Mira de frente, con la cara relajada…'); } })),
+        avisoCamara = nota(estadoCamara)),
+      grupo('Opciones', casilla('imitaManos', 'Imitar también las manos'), casilla('espejo', 'Modo espejo'), casilla('callaAlImitar', 'La voz automática calla mientras me imita'),
+        casilla('grande', 'Pixi grande mientras me imita')),
+    ]],
+    ['personas', '👥', 'Personas', () => { pintarGente(gente); return [grupo('A quién sí y a quién no', nota('⭐ = siempre la leo y saludo · 🚫 = nunca'), gente)]; }],
+    ['filtros', '🛡️', 'Filtros', () => [
+      grupo('Lo que no se lee', escrito('prohibidas', 'Palabras que no se leen ni se muestran (separadas por coma)', true), casilla('sinEnlaces', 'No leer enlaces')),
+      grupo('Límites', barra('largo', 'Largo máximo del mensaje', 30, 200, 10), barra('pausaPersona', 'Espera por persona (segundos)', 0, 60, 5)),
+    ]],
+  ];
+
+  let nav = panel.querySelector('nav');
+  if (!nav) { nav = crea('nav', ''); c.before(nav); }
+  const mostrar = clave => {
+    pestana = clave;
+    [...nav.children].forEach(b => b.classList.toggle('activa', b.dataset.p === clave));
+    c.replaceChildren(
+      ...(!hayVoz ? [nota('⚠️ Este navegador no puede hablar. Abre el juego en Chrome o Safari.')] : []),
+      ...(versionServidor === 1 ? [nota('⚠️ Tu servidor es la versión anterior: sube el nuevo server.js para recibir chat, entradas y seguidores.')] : []),
+      ...PESTANAS.find(x => x[0] === clave)[3]());
+    c.scrollTop = 0;
+  };
+  nav.replaceChildren(...PESTANAS.map(([clave, icono, nombre]) => {
+    const b = boton('', () => mostrar(clave)); b.dataset.p = clave; b.append(crea('i', icono), crea('span', nombre)); return b;
+  }));
+  panel.classList.add('ver');
+  mostrar(pestana);
 }
 $('bAjustes').onclick = abrirAjustes;
 $('bCerrar').onclick = () => $('ajustes').classList.remove('ver');
