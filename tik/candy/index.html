@@ -268,11 +268,13 @@ const BASE = {
   llegada:'no', fraseLlegada:'Bienvenido {nombre}', graciasRegalo:false, graciasSigue:false, graciasComparte:false, anunciar:false,
   voz:'', velocidad:1, tono:1, volumen:1,
   prohibidas:'mierda, puta, puto, pendejo, cabron, verga, conchatumadre, ctm, csm, hdp, huevon, maricon, imbecil, idiota', sinEnlaces:true, largo:90, pausaPersona:15,
-  burbuja:true, personajes:true, efectos:1,
-  ia:false, iaRegalos:true, iaLlegadas:true, iaApodos:true, iaCanta:30, iaNombre:'Luna', iaEstilo:'divertida', iaResponde:'todos', iaPausa:10, iaSola:90,
+  verTexto:false, iaJuego:true, personajes:true, efectos:1,
+  ia:false, iaRegalos:true, iaLlegadas:true, iaApodos:true, iaCanta:30, iaNombre:'Luna', iaEstilo:'divertida', iaResponde:'todos', iaPausa:6, iaSola:60,
   metaTaps:500, movsTaps:3, rescate:20, vip:[], mudos:[],
 };
-const AJ = (() => { try { return {...BASE, ...JSON.parse(localStorage.getItem('gemas-config'))}; } catch { return {...BASE}; } })();
+const AJ = (() => { try { const g = JSON.parse(localStorage.getItem('gemas-config'));
+  if (g && !('verTexto' in g)) { delete g.iaPausa; delete g.iaSola; }      // ritmo nuevo de la anfitriona
+  return {...BASE, ...g}; } catch { return {...BASE}; } })();
 const guardarAJ = () => { try { localStorage.setItem('gemas-config', JSON.stringify(AJ)); } catch {} };
 const COLORES = ['#ff2f5e','#ffc400','#22c55e','#1e9bff','#a84bff','#ff7a18'];
 
@@ -509,6 +511,7 @@ async function resolver(movida = []) {
   combo = 0;
   while ((g = grupos()).length && vueltas++ < 30) {
     combo++;
+    if (combo === 4) juegoIA('¡acaba de salir un combo enorme en cadena!');
     const w = PALABRAS[Math.min(combo, 5)];
     if (w) { texto(w, T*COLS/2, T*FILAS/2, T*1.1, 1100); }
     await eliminar(g.flat(), false, especiales(g, movida));
@@ -524,6 +527,7 @@ async function mover(a, b) {
   const arco = A.esp === 'arco' ? [A, B, b] : B.esp === 'arco' ? [B, A, a] : null;
   if (!arco && !grupos().length) { animar(); await espera(220); return; }
   movs--; hud();
+  if (movs === 6) juegoIA(`solo quedan 6 movimientos y faltan ${Math.max(0, meta() - puntos)} puntos`);
   if (arco) {
     const [x, otra, posOtra] = arco, pos = posOtra === b ? a : b;
     x.objetivo = otra.color >= 0 ? otra.color : undefined;
@@ -812,6 +816,7 @@ async function esperarRescate() {
   ayudas.append(...Object.values(REGALOS).filter(g => !g.malo).map(iconoReal));
   caja.replaceChildren(crea('h2', '💥 ¡SIN MOVIMIENTOS!'), reloj, crea('p', 'Envía un regalo de ayuda'), ayudas, crea('h3', '❤️ ¡o den taps a la pantalla!'), taps);
   caja.className = 'ver'; sonido('malo');
+  juegoIA(`¡se acabaron los movimientos! Hay ${AJ.rescate} segundos para salvar la partida con un regalo de ayuda o con taps: pide auxilio`, true);
   const fin = Date.now() + AJ.rescate * 1000;
   while (Date.now() < fin) {
     reloj.textContent = Math.ceil((fin - Date.now()) / 1000);
@@ -894,10 +899,12 @@ async function turno(accion) {
 
 async function revisarFin() {
   if (puntos >= meta()) {
+    juegoIA(`¡SE GANÓ el nivel ${nivel}! Hay que celebrarlo`, true);
     ['🎉','⭐','🏆'].forEach(lluvia); await podio(true);
     nivel++; puntos = 0; movs = 40; tablero(); presentarNivel();
   } else if (movs <= 0) {
     if (await esperarRescate()) return;           // alguien lo salvó
+    juegoIA(`se PERDIÓ la partida en el nivel ${nivel}, se vuelve a empezar`, true);
     await podio(false);
     nivel = 1; puntos = 0; movs = 40; tablero();
   }
@@ -962,7 +969,7 @@ window.juego = {
   },
   likes(n = 1) {
     likes += n;
-    while (likes >= AJ.metaTaps) { likes -= AJ.metaTaps; movs += AJ.movsTaps; avisar(`❤️ ¡Taps completos! +${AJ.movsTaps} movimientos`); }
+    while (likes >= AJ.metaTaps) { likes -= AJ.metaTaps; movs += AJ.movsTaps; juegoIA(`con sus taps el público ganó ${AJ.movsTaps} movimientos`); avisar(`❤️ ¡Taps completos! +${AJ.movsTaps} movimientos`); }
     hud();
   },
 };
@@ -970,7 +977,7 @@ window.juego = {
 // ----- Conexión con TikTok Live (a través de tu servidor) -----
 const MI_SERVIDOR = 'https://zgrafic-enhance-photo-api.hf.space';   // tu Space de Hugging Face
 const leer = () => { try { return localStorage.getItem('gemas-servidor') || MI_SERVIDOR; } catch { return MI_SERVIDOR; } };
-let enlace, reintento, versionServidor = 0;
+let enlace, reintento, versionServidor = 0, enVivo = false, espectadores = null;
 function conectarTikTok(dir) {
   clearTimeout(reintento); if (enlace) { enlace.onclose = null; enlace.close(); }
   if (!dir) return;
@@ -984,9 +991,11 @@ function conectarTikTok(dir) {
     if (d.tipo === 'entra') juego.entra(d);
     if (d.tipo === 'sigue') juego.sigue(d);
     if (d.tipo === 'comparte') juego.comparte(d);
+    if (d.tipo === 'espectadores') espectadores = d.n;
     if (d.tipo === 'estado') {
       punto.textContent = d.conectado ? '🟢' : '🟡';
       versionServidor = d.v || 1;
+      enVivo = !!d.conectado; if (!enVivo) espectadores = null;
       ocultarPruebas(d.conectado);
       if (d.detalle !== antes) avisar(d.detalle, 4000);
       antes = d.detalle;
@@ -1441,7 +1450,7 @@ function recordar(d) {
 const charla = crea('div', ''); charla.id = 'charla'; $('zona').append(charla);
 let tCharla;
 function burbuja(d, texto) {
-  if (!AJ.burbuja) return;
+  if (!AJ.verTexto) return;
   const p = crea('p', ''); p.append(crea('b', (tienePalabraFea(d.usuario) ? 'Alguien' : nombreLimpio(d.usuario)) + ' '), texto);
   charla.replaceChildren(p);
   if (d.foto) { const f = new Image(); f.alt = ''; f.onerror = () => f.remove(); f.src = d.foto; charla.prepend(f); }
@@ -1530,14 +1539,15 @@ const presentadora = crea('div', ''); presentadora.id = 'presentadora';
 const cartelIA = crea('p', ''), caraIA = crea('div', '', 'cara'); caraIA.innerHTML = CARA_IA;
 presentadora.append(caraIA, cartelIA); $('zona').append(presentadora);
 const pendientesIA = [];
-let pensando = false, ultimaIA = Date.now(), ultimoChat = Date.now(), tCartel, baseRap = null, errorIA = '';
+let pensando = false, ultimaActividad = 0, ultimaIA = Date.now(), ultimoChat = Date.now(), tCartel, baseRap = null, errorIA = '';
 const nombreIA = () => (AJ.iaNombre || 'Luna').trim().slice(0, 20) || 'Luna';
 function pintarPresentadora() {
   presentadora.classList.toggle('activa', AJ.ia);
   if (!AJ.ia) cartelIA.textContent = '';
 }
 function mostrarIA(texto) {
-  cartelIA.replaceChildren(crea('b', nombreIA() + ' · IA'), crea('span', ' ' + texto));
+  if (AJ.verTexto) cartelIA.replaceChildren(crea('b', nombreIA()), crea('span', ' ' + texto));
+  else cartelIA.textContent = '';
   presentadora.classList.add('habla'); clearTimeout(tCartel);
   tCartel = setTimeout(() => { cartelIA.textContent = ''; presentadora.classList.remove('habla'); }, 3500 + texto.length * 75);
 }
@@ -1603,14 +1613,24 @@ function anotarEvento(clase, usuario, extra = {}) {
   const llegadas = eventosIA.filter(e => e.clase === 'llega');
   if (llegadas.length > 4) eventosIA.splice(eventosIA.indexOf(llegadas[0]), 1);
   if (eventosIA.length > 12) eventosIA.shift();
-  if (clase !== 'llega') ultimoChat = Date.now();
+  if (clase !== 'llega' && clase !== 'juego') ultimoChat = Date.now();
+  if (clase !== 'juego') ultimaActividad = Date.now();
+}
+let ultimoJuego = 0;
+// con el Live conectado y al menos un espectador; si TikTok no envía el número, basta actividad en los últimos 3 minutos
+const hayPublico = () => enVivo && (espectadores === null ? Date.now() - ultimaActividad < 180000 : espectadores > 0);
+function juegoIA(texto, urgente = false) {        // sin público en 10 minutos no comenta, para no gastar el cupo
+  if (!AJ.ia || !AJ.iaJuego || !hayPublico()) return;
+  if (!urgente && Date.now() - ultimoJuego < 20000) return;
+  ultimoJuego = Date.now();
+  anotarEvento('juego', '', {regalo:texto, texto});
 }
 function regaloIA(nombre, usuario, cantidad, diamantes, malo, valor) {
   if (!AJ.ia || !AJ.iaRegalos || AJ.mudos.includes(usuario)) return;
   anotarEvento('regalo', nombreHablado(usuario), {regalo:nombre, cantidad, monedas:(diamantes || valor || 1) * cantidad, bando:malo ? 'villano' : 'heroe'});
 }
 function comentarioIA(d) {                       // decide si le toca responder este mensaje
-  ultimoChat = Date.now();
+  ultimoChat = ultimaActividad = Date.now();
   if (!AJ.ia || esMudo(d)) return;
   const llaman = sinTilde(d.texto).includes(sinTilde(nombreIA()));
   const toca = llaman || (AJ.iaResponde === 'todos') || (AJ.iaResponde === 'filtro' && (esVip(d) || !!FILTRO[AJ.quien]?.(d)));
@@ -1623,7 +1643,7 @@ function comentarioIA(d) {                       // decide si le toca responder 
 setInterval(() => {
   if (!AJ.ia || pensando || hablando || porDecir.length || document.hidden) return;
   const ahora = Date.now(), pasado = ahora - ultimaIA;
-  eventosIA = eventosIA.filter(e => ahora - e.t < (e.clase === 'llega' ? 40000 : 90000));
+  eventosIA = eventosIA.filter(e => ahora - e.t < ({llega:40000, juego:20000}[e.clase] || 90000));
   while (pendientesIA.length && ahora - pendientesIA[0].t > 60000) pendientesIA.shift();
   if (ahora < esperaIA) return void fraseSimple(eventosIA.splice(0));
 
@@ -1638,8 +1658,8 @@ setInterval(() => {
     const canta = mensajes.some(m => m.llaman && /\b(canta|cancion|rap|rapea)\b/.test(sinTilde(m.texto)));
     return void hablaIA(canta ? 'cancion' : 'chat', mensajes, eventos);
   }
-  // si nadie escribe, anima el live (se detiene tras 10 minutos sin actividad, para no gastar el cupo)
-  if (AJ.iaSola && pasado > AJ.iaSola * 1000 && ahora - ultimoChat > 20000 && ahora - ultimoChat < 600000) hablaIA('chiste');
+  // si nadie escribe, anima el live, pero solo cuando hay alguien mirando
+  if (AJ.iaSola && pasado > AJ.iaSola * 1000 && ahora - ultimoChat > 20000 && hayPublico()) hablaIA('chiste');
 }, 1000);
 
 // ===== Panel de configuración =====
@@ -1688,7 +1708,7 @@ const PRUEBA = {usuario:'María', cuenta:'maria_prueba', sigue:true, regalador:t
 function abrirAjustes() {
   const avisoIA = crea('small', errorIA ? '⚠️ ' + errorIA : 'Los comentarios que responde se envían a Google Gemini.');
   async function probarIA(tipo) {
-    if (!AJ.ia) return void (avisoIA.textContent = 'Primero marca "Activar presentadora".');
+    if (!AJ.ia) return void (avisoIA.textContent = 'Primero marca "Activar anfitriona".');
     if (pensando) return;
     avisoIA.textContent = 'Pensando…'; callar(); await hablaIA(tipo);
     avisoIA.textContent = errorIA ? '⚠️ ' + errorIA : '✅ Respondió. Cierra el panel para verla.';
@@ -1701,17 +1721,18 @@ function abrirAjustes() {
   c.replaceChildren(
     ...(!hayVoz ? [crea('small', '⚠️ Este navegador no puede hablar. Abre el juego en Chrome o Safari.')] : []),
     ...(versionServidor === 1 ? [crea('small', '⚠️ Tu servidor es la versión anterior: sube el nuevo server.js para recibir chat, entradas y seguidores.')] : []),
-    crea('h3', '🤖 PRESENTADORA CON IA'), casilla('ia', 'Activar presentadora'), escrito('iaNombre', 'Su nombre'),
+    crea('h3', '🎙️ ANFITRIONA'), casilla('ia', 'Activar anfitriona'), escrito('iaNombre', 'Su nombre'),
+    crea('small', !enVivo ? 'Sin live conectado: no habla sola.' : espectadores === null ? 'Solo habla sola si hubo actividad hace poco.' : `Mirando ahora: ${espectadores}. Sin espectadores no habla sola.`),
     opciones('iaEstilo', 'Personalidad', [['divertida', 'Divertida'], ['picara', 'Bromista'], ['tierna', 'Tierna'], ['animadora', 'Animadora']]),
     opciones('iaResponde', '¿A quién responde?', [['todos', 'A todos'], ['nombre', 'Solo si la llaman por su nombre'], ['filtro', 'A los que elegí en "Leer el chat"']]),
-    casilla('iaRegalos', 'Comenta regalos, seguidores y compartidos'), casilla('iaLlegadas', 'Recibe a quienes entran'), casilla('iaApodos', 'Pone apodos'),
+    casilla('iaRegalos', 'Comenta regalos, seguidores y compartidos'), casilla('iaLlegadas', 'Recibe a quienes entran'), casilla('iaApodos', 'Pone apodos'), casilla('iaJuego', 'Comenta lo que pasa en el juego'),
     opciones('iaCanta', 'Le canta a quien regala', [[0, 'Nunca'], [1, 'Cualquier regalo'], [30, '30 monedas o más'], [100, '100 o más'], [500, '500 o más']]),
     barra('iaPausa', 'Segundos entre respuestas', 5, 60, 5), barra('iaSola', 'Chiste si nadie escribe (segundos, 0 = no)', 0, 300, 30),
-    fila(boton('🌹 Probar regalo', () => { if (!AJ.ia) return void (avisoIA.textContent = 'Primero marca "Activar presentadora".'); regaloIA('Rose', 'María', 5, 1, false, 1); avisoIA.textContent = 'Cierra el panel: en unos segundos lo comenta.'; }),
+    fila(boton('🌹 Probar regalo', () => { if (!AJ.ia) return void (avisoIA.textContent = 'Primero marca "Activar anfitriona".'); regaloIA('Rose', 'María', 5, 1, false, 1); avisoIA.textContent = 'Cierra el panel: en unos segundos lo comenta.'; }),
       boton('👋 Que salude', () => probarIA('saludo')), boton('😂 Chiste', () => probarIA('chiste')), boton('🎤 Que cante', () => probarIA('cancion'))),
     avisoIA,
     crea('h3', '💬 LEER EL CHAT'), casilla('leer', 'Leer el chat en voz alta'), opciones('quien', '¿A quién leo?', QUIEN),
-    casilla('decirNombre', 'Decir el nombre antes'), casilla('burbuja', 'Mostrar el mensaje en pantalla'),
+    casilla('decirNombre', 'Decir el nombre antes'), casilla('verTexto', 'Mostrar en pantalla los mensajes y lo que ella dice'),
     crea('h3', '👥 ELEGIR PERSONAS'), crea('small', '⭐ = siempre la leo y saludo · 🚫 = nunca'), gente,
     crea('h3', '👋 SALUDOS Y GRACIAS'),
     opciones('llegada', 'Saludar al que llega', [['no', 'No saludar'], ['todos', 'A todos'], ['seguidores', 'A mis seguidores'], ['donadores', 'A los que regalaron']]),
