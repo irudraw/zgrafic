@@ -205,7 +205,7 @@ img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margi
 #ajustes .gente button.si.mudo{background:#ff5470;color:#fff}
 #franja{position:relative;flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px}
 #franja.conPixi{padding-left:74px;min-height:70px}
-#presentadora{position:absolute;left:0;top:50%;width:70px;height:70px;transform:translateY(-50%);z-index:2;display:none;pointer-events:none}
+#presentadora{position:absolute;left:0;top:50%;width:70px;height:70px;transform:translateY(-50%);z-index:2;display:none;cursor:pointer}
 #presentadora.activa{display:block}
 #presentadora.grande{top:0;width:128px;height:128px;transform:none}
 #presentadora .esfera{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font-size:34px;background:radial-gradient(circle at 50% 38%,#6d4ad8 0,#2c1670 55%,#0d0630 100%);box-shadow:0 0 10px #7ee8ff99,0 3px 8px #000a}
@@ -214,6 +214,21 @@ img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margi
 #presentadora p{position:absolute;top:100%;left:0;width:250px;margin:2px 0 0;padding:6px 10px;border-radius:14px;background:#fff;color:#1d0b3f;font-size:13px;font-weight:600;line-height:1.25;text-align:left;box-shadow:0 3px 10px #0007;overflow-wrap:anywhere}
 #presentadora p:empty{display:none}
 #presentadora p b{color:#c0187a}
+#presentadora.completa{position:fixed;inset:0;width:auto;height:auto;transform:none;z-index:35;background:radial-gradient(circle at 50% 46%,#5a2fb0 0,#1c0c42 58%,#07031a)}
+#presentadora.completa .esfera{position:absolute;inset:0;border-radius:0;background:none;box-shadow:none;font-size:120px}
+#presentadora.completa .esfera::after{display:none}
+#presentadora.completa canvas{border-radius:0}
+#presentadora.completa p{position:absolute;top:auto;left:50%;transform:translateX(-50%);bottom:130px;margin:0;width:min(92vw,460px);font-size:18px;text-align:center}
+#presentadora.completa p:empty{display:none}
+#presentadora .salir,#presentadora .ropa{display:none;position:absolute;top:max(14px,env(safe-area-inset-top));width:48px;height:48px;padding:0;border-radius:50%;background:#ffffff22;color:#fff;border:1px solid #ffffff55;font-size:22px;z-index:2}
+#presentadora .salir{right:14px;opacity:.6}
+#presentadora .ropa{left:14px;opacity:.85}
+#presentadora.completa .salir,#presentadora.completa .ropa{display:block}
+#presentadora .armario{display:none;position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));gap:10px;padding:8px 14px;overflow-x:auto;scrollbar-width:none;z-index:2}
+#presentadora.completa .armario.abierto{display:flex}
+#presentadora .armario button{flex:none;width:70px;height:86px;padding:0;background:none;border:0;color:#fff;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px}
+#presentadora .armario i{font-style:normal;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:#ffffff1f;border:2px solid #ffffff44}
+#presentadora .armario .puesto i{border-color:#ffd84a;background:#ffd84a33;box-shadow:0 0 14px #ffd84a99}
 </style>
 </head>
 <body>
@@ -1603,6 +1618,26 @@ async function crearMuneco(caja, lienzo) {
   cuerpo.add(bola(.62, acento, 0, -1.18, 0, 1.05, .9, .85), bola(.2, vinilo, 0, -1.08, .48, 1, 1, .45));
   const manoI = bola(.25, vinilo, ...R), manoD = bola(.25, vinilo, ...S);
   todo.add(manoI, manoD);
+  // manos con dedos, para cuando imita
+  const esqueletos = [0, 1].map(() => {
+    const grupo = new T.Group(), arriba = new T.Vector3(0, 1, 0), v = new T.Vector3();
+    const nudos = Array.from({length:21}, (_, i) => bola(i % 4 === 0 && i ? .058 : .07, vinilo));
+    const HUESO = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+    const tubos = HUESO.map(() => new T.Mesh(new T.CylinderGeometry(.056, .056, 1, 10), vinilo));
+    const palma = bola(.15, vinilo, 0, 0, 0, 1, 1, .5);
+    grupo.add(...nudos, ...tubos, palma); grupo.visible = false; todo.add(grupo);
+    grupo.userData.poner = puntos => {
+      puntos.forEach((p, i) => nudos[i].position.fromArray(p));
+      HUESO.forEach(([a, b], i) => {
+        v.subVectors(nudos[b].position, nudos[a].position);
+        const largo = v.length() || .001;
+        tubos[i].position.copy(nudos[a].position).addScaledVector(v, .5); tubos[i].scale.y = largo;
+        tubos[i].quaternion.setFromUnitVectors(arriba, v.divideScalar(largo));
+      });
+      palma.position.copy(nudos[0].position).add(nudos[9].position).add(nudos[5].position).add(nudos[17].position).multiplyScalar(.25);
+    };
+    return grupo;
+  });
 
   // coloca una pieza sobre la superficie de la cabeza, mirando hacia afuera
   const enCara = (obj, x, y, alto = 0) => {
@@ -1657,22 +1692,144 @@ async function crearMuneco(caja, lienzo) {
   const adornos = [adorno(), adorno(), adorno()], centro = adorno();
   const ponerEmoji = (s, e) => { s.visible = !!e; if (e && s.userData.e !== e) { s.userData.e = e; s.material.map = textura(e); s.material.needsUpdate = true; } };
 
-  let antes = 0;
+  // atuendos: piezas 3D pegadas a la cabeza, así la siguen cuando se mueve
+  const V = (x, y, z) => new T.Vector3(x, y, z);
+  const pieza = (geo, m, x = 0, y = 0, z = 0, rz = 0, rx = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); return o; };
+  const cono = (radio, alto, m, x, y, z, rz, rx) => pieza(new T.ConeGeometry(radio, alto, 24), m, x, y, z, rz, rx);
+  const aro = (radio, grosor, m, x, y, z, rx = 0) => pieza(new T.TorusGeometry(radio, grosor, 10, 36), m, x, y, z, 0, rx);
+  const hilo = (a, b, grosor, m) => new T.Mesh(new T.TubeGeometry(new T.LineCurve3(V(...a), V(...b)), 1, grosor, 8), m);
+  const forma = (puntos, m, grosor = .06) => {
+    const f = new T.Shape(); puntos(f);
+    return new T.Mesh(new T.ExtrudeGeometry(f, {depth:grosor, bevelEnabled:true, bevelSize:.015, bevelThickness:.015, bevelSegments:2}), m);
+  };
+  const figura = (x, y, z, ...hijos) => { const g = new T.Group(); g.position.set(x, y, z); g.add(...hijos); return g; };
+  const marron = mat(0x8a5230), crema = mat(0xf2c9a0), rosa = mat(0xff7fb0), blanco = mat(0xffffff), negro = mat(0x14101f, {roughness:.1}),
+    oro = mat(0xffc83d, {metalness:.55, roughness:.22}), rojo = mat(0xff2f4f), verde = mat(0x3ecf7a), celeste = mat(0x45c8ff), morado = mat(0x9b4dff);
+  const nariz = (m, r = .13, sy = .75) => figura(0, -.13, 1.04, bola(r, m, 0, 0, 0, 1.25, sy, .8));
+  const bigotes = () => [-1, 1].flatMap(l => [-.07, .05, .17].map((d, i) => hilo([l * .5, -.2 + d * .4, .9], [l * 1.25, -.28 + d, .72], .011, negro)));
+  const lengua = () => figura(0, -.58, .9, bola(.13, rosa, 0, 0, 0, 1, 1.45, .4), hilo([0, .1, .055], [0, -.1, .055], .008, mat(0xd9487e)));
+  const orejaPunta = (l, m, dentro) => figura(l * .64, .92, .1, cono(.33, .62, m, 0, 0, 0, l * -.45), cono(.18, .4, dentro, l * -.01, -.03, .2, l * -.45));
+  const flor = (color, x, y, z) => {
+    const g = figura(x, y, z, bola(.075, oro, 0, 0, .05));
+    for (let i = 0; i < 5; i++) g.add(bola(.1, color, Math.cos(i * 1.2566) * .11, Math.sin(i * 1.2566) * .11, 0, 1, 1, .45));
+    g.lookAt(x * 3, y * 1.6, z * 3 + 1); return g;
+  };
+  const lenteCorazon = x => {
+    const f = f => { f.moveTo(0, -.25); f.bezierCurveTo(-.42, .03, -.24, .34, 0, .12); f.bezierCurveTo(.24, .34, .42, .03, 0, -.25); };
+    const marco = forma(f, rojo); marco.position.set(x, .07, 1.08);
+    const vidrio = forma(f, mat(0xff8fc0, {transparent:true, opacity:.55}), .02); vidrio.scale.setScalar(.72); vidrio.position.set(x, .075, 1.15);
+    return [marco, vidrio];
+  };
+  const lenteOscuro = x => figura(x, .1, 1.1, forma(f => { f.moveTo(-.29, .15); f.lineTo(.29, .15); f.quadraticCurveTo(.28, -.2, 0, -.2); f.quadraticCurveTo(-.28, -.2, -.29, .15); }, negro),
+    hilo([-.17, .08, .09], [-.04, -.08, .09], .018, blanco));
+  const ala = l => {
+    const g = figura(l * .55, -.85, -.55);
+    for (let i = 0; i < 4; i++) g.add(bola(.5 - i * .07, blanco, l * (.45 + i * .16), .55 - i * .27, 0, 1.25, .42, .18));
+    g.rotation.z = l * .12; return g;
+  };
+  const gorro = (alto, radio, m, x, y, rz) => figura(x, y, 0, cono(radio, alto, m, 0, alto / 2, 0),
+    bola(.11, oro, 0, alto + .03, 0), aro(radio, .05, celeste, 0, .03, 0, Math.PI / 2),
+    aro(radio * .62, .035, rosa, 0, alto * .38, 0, Math.PI / 2), aro(radio * .3, .03, blanco, 0, alto * .7, 0, Math.PI / 2));
+  // pelucas: un casquete que cubre la coronilla (dejando libre la cara) más mechones
+  const pelo = color => mat(color, {roughness:.55, clearcoat:.35, side:T.DoubleSide});
+  const casquete = (m, caida = 1.75) => [
+    pieza(new T.SphereGeometry(1.07, 48, 24, 0, Math.PI * 2, 0, 1.1), m, 0, 0, 0, 0, -.19),       // arriba, hasta la frente
+    pieza(new T.SphereGeometry(1.065, 48, 24, Math.PI * .86, Math.PI * 1.28, 0, caida), m),      // lados y nuca
+  ];
+  const mechon = (m, puntos, grosor) => {
+    const curva = new T.CatmullRomCurve3(puntos.map(q => V(...q))), punta = curva.getPoint(1), inicio = curva.getPoint(0);
+    return figura(0, 0, 0, new T.Mesh(new T.TubeGeometry(curva, 24, grosor, 12), m), bola(grosor, m, punta.x, punta.y, punta.z), bola(grosor, m, inicio.x, inicio.y, inicio.z));
+  };
+  const flequillo = m => Array.from({length:7}, (_, i) => { const x = (i - 3) * .2;
+    return mechon(m, [[x * .5, 1.04, .42], [x * .85, .86, .72], [x * 1.05 + .06, .6 + Math.abs(x) * .06, .86]], .11); });
+  // puntos repartidos sobre la cabeza, sin tapar la cara
+  const rulos = (m, radio, tam, cuantos, bajo) => Array.from({length:cuantos}, (_, i) => {
+    const y = 1 - (i + .5) / cuantos * (1 - bajo), r = Math.sqrt(1 - y * y), a = i * 2.39996, x = Math.sin(a) * r, z = Math.cos(a) * r;
+    return z > .3 && y < .66 ? null : bola(tam * (.85 + (i % 3) * .12), m, x * radio, y * radio, z * radio);
+  }).filter(Boolean);
+  const melena = (m, largo, ondas) => [-1, 1].flatMap(l => [.45, .05, -.4].map((z, i) => mechon(m,
+    [[l * .8, .65, z * .8], [l * (1.08 + ondas), .15, z], [l * (1.1 - ondas), -.45, z], [l * (1.05 + ondas), -largo + i * .06, z * .9]], .2)));
+  const PIEZAS = {
+    rubia: () => { const m = pelo(0xffd34d); return [...casquete(m), ...flequillo(m), ...melena(m, 1.25, .17),
+      bola(.75, m, 0, -.35, -.62, 1.2, 1.35, .55)]; },
+    lacia: () => { const m = pelo(0x2b1a14); return [...casquete(m, 1.9), ...flequillo(m), ...melena(m, 1.45, 0),
+      bola(.8, m, 0, -.5, -.6, 1.15, 1.4, .5)]; },
+    rizos: () => { const m = pelo(0x6b3418); return [...casquete(m), ...rulos(m, 1.1, .2, 90, -.2),
+      ...[-1, 1].flatMap(l => Array.from({length:9}, (_, i) => bola(.2, m, l * (1.05 + (i % 2) * .16), .1 - i * .13, .1 - (i % 3) * .28)))]; },
+    afro: () => { const m = pelo(0x1d1420); return [...casquete(m), ...rulos(m, 1.2, .34, 70, -.3)]; },
+    coletas: () => { const m = pelo(0xe8662a); return [...casquete(m, 1.6), ...flequillo(m), ...[-1, 1].flatMap(l => [
+      mechon(m, [[l * .85, .55, -.1], [l * 1.5, .5, -.05], [l * 1.65, -.15, .05], [l * 1.45, -.8, .1]], .24),
+      aro(.2, .09, rosa, l * 1.13, .56, -.08, 0),
+      figura(l * 1.05, .72, .2, cono(.16, .32, rosa, -.15, 0, 0, -Math.PI / 2), cono(.16, .32, rosa, .15, 0, 0, Math.PI / 2), bola(.09, rojo))])]; },
+    rosa: () => { const m = pelo(0xff5fae); return [...casquete(m, 2.05), ...flequillo(m),
+      ...[-1, 1].flatMap(l => [.4, 0, -.45].map(z => mechon(m, [[l * .85, .55, z], [l * 1.14, -.05, z], [l * 1.1, -.55, z], [l * .82, -.72, z + .12]], .22)))]; },
+    punk: () => { const a = pelo(0x39e6c4), b = pelo(0x9b4dff); return Array.from({length:9}, (_, i) => {
+      const g = .75 - i * .27, alto = .62 - Math.abs(i - 3) * .045, d = 1 + alto * .38;
+      return cono(.19, alto, i % 2 ? a : b, 0, Math.cos(g) * d, Math.sin(g) * d, 0, g); }); },
+    elvis: () => { const m = pelo(0x17111c); return [...casquete(m, 1.45),
+      ...[-.32, -.11, .11, .32].map(x => mechon(m, [[x, .98, -.2], [x * 1.1, 1.38, .4], [x, 1.3, .92], [x * .7, .98, .98]], .2)),
+      ...[-1, 1].map(l => mechon(m, [[l * .9, .45, .4], [l * .94, .05, .42], [l * .93, -.25, .38]], .085))]; },
+    perrito: () => [...[-1, 1].map(l => figura(l * .88, .55, .15, pieza(new T.CapsuleGeometry(.24, .55, 6, 16), marron, l * .12, -.12, 0, l * .42))),
+      nariz(negro, .15), lengua()],
+    gatito: () => [orejaPunta(-1, mat(0x3a3450), rosa), orejaPunta(1, mat(0x3a3450), rosa), nariz(rosa, .085), ...bigotes()],
+    conejo: () => [...[-1, 1].map(l => figura(l * .36, 1.22, 0, bola(.2, blanco, l * .06, 0, 0, 1, 2.5, .6), bola(.11, rosa, l * .06, 0, .1, 1, 3.2, .5))),
+      nariz(rosa, .085), ...bigotes()],
+    flores: () => [aro(.66, .045, verde, 0, .74, 0, Math.PI / 2),
+      ...Array.from({length:11}, (_, i) => { const a = i * Math.PI * 2 / 11 + .28; return flor([rosa, blanco, morado, rojo][i % 4], Math.sin(a) * .68, .76 + Math.cos(a) * .06, Math.cos(a) * .7); })],
+    amor: () => [...lenteCorazon(-.37), ...lenteCorazon(.37), hilo([-.13, .12, 1.11], [.13, .12, 1.11], .025, rojo)],
+    cool: () => [lenteOscuro(-.36), lenteOscuro(.36), hilo([-.1, .2, 1.15], [.1, .2, 1.15], .03, negro),
+      hilo([-.63, .23, 1.1], [-1.02, .15, .25], .03, negro), hilo([.63, .23, 1.1], [1.02, .15, .25], .03, negro),
+      pieza(new T.TorusGeometry(.5, .045, 10, 36), oro, 0, -.9, .12, 0, 1.15), figura(0, -1.34, .66, bola(.14, oro, 0, 0, 0, 1, 1, .35))],
+    corona: () => [figura(0, .86, 0, pieza(new T.CylinderGeometry(.55, .5, .26, 36, 1, true), mat(0xffc83d, {metalness:.55, roughness:.22, side:T.DoubleSide}), 0, .1, 0),
+      aro(.51, .035, oro, 0, -.02, 0, Math.PI / 2),
+      ...Array.from({length:8}, (_, i) => { const a = i * Math.PI / 4; return figura(Math.sin(a) * .54, .38, Math.cos(a) * .54, cono(.11, .34, oro, 0, 0, 0), bola(.065, i % 2 ? celeste : rojo, 0, .2, 0)); }),
+      bola(.09, rojo, 0, .1, .54, 1, 1.2, .5))],
+    diablo: () => [...[-1, 1].map(l => figura(l * .55, .95, .2, cono(.17, .5, rojo, 0, 0, 0, l * -.5))),
+      figura(0, -1.3, -.3, new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([V(.3, 0, 0), V(1, -.2, 0), V(1.35, .25, .1), V(1.2, .7, .2)]), 24, .05, 8), rojo),
+        cono(.16, .3, rojo, 1.17, .82, .2, .25))],
+    angel: () => [aro(.52, .065, mat(0xffe27a, {emissive:0xffc400, emissiveIntensity:.8}), 0, 1.62, 0, Math.PI / 2 - .25), ala(-1), ala(1)],
+    payaso: () => [nariz(rojo, .19, 1),
+      ...Array.from({length:30}, (_, i) => { const a = i * 2.4, y = .95 - (i / 30) * .9, r = Math.sqrt(Math.max(0, 1.1 - y * y)), z = Math.cos(a) * r;
+        return z > .45 && y < .72 ? null : bola(.27, [rojo, oro, verde, celeste, morado][i % 5], Math.sin(a) * r, y, z); }).filter(Boolean),
+      figura(0, -.82, .6, cono(.24, .42, morado, -.2, 0, 0, -Math.PI / 2), cono(.24, .42, morado, .2, 0, 0, Math.PI / 2), bola(.11, oro))],
+    fiesta: () => [gorro(.8, .36, morado, .16, .93, -.14),
+      ...[-1, 1].map(l => aro(.23, .045, oro, l * .37, .08, 1.12)), hilo([-.14, .1, 1.12], [.14, .1, 1.12], .03, oro),
+      ...Array.from({length:16}, (_, i) => bola(.045, [rojo, oro, verde, celeste, rosa][i % 5], Math.sin(i * 2.4) * (1.25 + (i % 3) * .18), 1.3 - i * .16, .3))],
+  };
+  const vestidos = new Map();
+  let puesto = 'nada';
+  const vestir = id => {
+    if (PIEZAS[id] && !vestidos.has(id)) { const g = new T.Group(); g.add(...PIEZAS[id]()); cabeza.add(g); vestidos.set(id, g); }
+    for (const [n, g] of vestidos) g.visible = n === id;
+    // la antena estorba debajo de sombreros y orejas
+    tallo.visible = luz.visible = ['nada', 'amor', 'cool', 'diablo'].includes(id);
+  };
+  let antes = 0, medida = '104x104';
   const meta = new T.Vector3();
   r.setAnimationLoop(ahora => {
     if (ahora - antes < 32 || !caja.classList.contains('activa')) return;      // 30 cuadros por segundo bastan
-    const k = Math.min(1, (ahora - antes) / 110); antes = ahora;
+    let k = Math.min(1, (ahora - antes) / 110); antes = ahora;
+    const llena = caja.classList.contains('completa'), suelto = llena || caja.classList.contains('grande');
+    const ancho = suelto ? lienzo.clientWidth : 104, alto = llena ? lienzo.clientHeight : ancho;
+    if (ancho && alto && ancho + 'x' + alto !== medida) {
+      medida = ancho + 'x' + alto; r.setSize(ancho, alto, false);
+      camara.aspect = ancho / alto; camara.updateProjectionMatrix();
+    }
+    // a pantalla completa se aleja lo justo para que entren las dos manos
+    camara.position.z = llena ? Math.max(2.3, 1.85 / camara.aspect) / Math.tan(Math.PI / 12) : 7.5;
+    if (caja.dataset.atuendo !== puesto) vestir(puesto = caja.dataset.atuendo);
     const t = ahora / 1000, g = GESTOS[caja.dataset.gesto] || {}, habla = caja.classList.contains('habla');
     const yo = caja.imita && performance.now() - caja.imita.t < 700 && caja.imita.hayCara ? caja.imita : null;
-    const tipoOjos = yo ? (yo.ojos[0] > .55 && yo.ojos[1] > .55 ? 'cerrados' : 'abiertos') : g.ojos || 'abiertos', parpadea = !yo && t % 4.1 > 3.95;
+    if (yo) k = .8;                                  // la lectura ya viene suavizada: seguirla casi al instante
+    const tipoOjos = yo ? (yo.ojos[0] > .75 && yo.ojos[1] > .75 ? 'cerrados' : 'abiertos') : g.ojos || 'abiertos', parpadea = !yo && t % 4.1 > 3.95;
     ojos.forEach((o, i) => {
       const guina = tipoOjos === 'guino' && i === 1, abiertos = ['abiertos', 'susto', 'guino'].includes(tipoOjos) && !guina;
       o.abierto.visible = abiertos; o.feliz.visible = tipoOjos === 'felices' || guina; o.cerrado.visible = tipoOjos === 'cerrados'; o.amor.visible = tipoOjos === 'amor';
       o.pupila.scale.set(1, parpadea ? .1 : 1, 1); o.pupila.scale.multiplyScalar(tipoOjos === 'susto' ? 1.18 : 1);
       const [mx, my] = g.mira || [Math.sin(t * .6) > .85 ? .06 : Math.sin(t * .6) < -.85 ? -.06 : 0, 0];
-      o.pupila.position.x += (mx - o.pupila.position.x) * k; o.pupila.position.y += (my - o.pupila.position.y) * k;
+      o.pupila.position.x += ((yo?.mira ? yo.mira[0] * .11 : mx) - o.pupila.position.x) * k; o.pupila.position.y += ((yo?.mira ? yo.mira[1] * .09 : my) - o.pupila.position.y) * k;
       o.amor.scale.setScalar(1 + Math.sin(t * 9) * .1);
-      if (yo) { o.pupila.scale.set(1, Math.max(.1, 1 - yo.ojos[i] * 1.5), 1); if (yo.ojos[i] > .55) { o.abierto.visible = false; o.cerrado.visible = true; } }
+      if (yo) { o.pupila.scale.set(1, Math.max(.12, 1 - yo.ojos[i]), 1); if (yo.ojos[i] > .75) { o.abierto.visible = false; o.cerrado.visible = true; } }
     });
     cejas.forEach((c, i) => {
       const lado = i ? -1 : 1, giro = {susto:0, pena:-.4, enojo:.45}[g.cejas] ?? .05, sube = {susto:.1, pena:.02, enojo:-.08}[g.cejas] || 0;
@@ -1682,7 +1839,9 @@ async function crearMuneco(caja, lienzo) {
       : yo.pico > .6 ? 'o' : yo.triste > .25 ? 'triste' : 'sonrisa') : habla ? 'habla' : g.boca || 'sonrisa';
     for (const [n, o] of Object.entries(bocas)) o.visible = n === boca;
     abre.scale.y = yo ? Math.min(1.35, .2 + yo.boca * 1.9) : .25 + Math.abs(Math.sin(t * 13) * Math.sin(t * 5.3 + 1)) * .95;
-    bocas.sonrisa.scale.setScalar(yo ? .85 + Math.min(.5, yo.sonrisa * .6) : 1);
+    bocas.sonrisa.scale.setScalar(yo ? .8 + yo.sonrisa * .65 : 1);
+    abre.scale.x = yo ? Math.max(.55, 1 + yo.sonrisa * .5 - yo.pico * .5) : 1;
+    for (const o of Object.values(bocas)) { o.userData.x ??= o.position.x; o.position.x = o.userData.x + (yo ? (yo.torcida || 0) * .16 : 0); }
     lagrimas.forEach((l, i) => { l.visible = !!g.lagrimas; l.position.y = -.18 - ((t * .7 + i * .5) % 1) * .45; });
 
     // cuerpo y cabeza
@@ -1704,7 +1863,11 @@ async function crearMuneco(caja, lienzo) {
     luz.scale.setScalar(1 + Math.sin(t * (habla ? 14 : 3)) * .15);
     for (const [mano, destino, reposo, lado] of [[manoI, g.izq, R, -1], [manoD, g.der, S, 1]]) {
       const mia = yo && (lado < 0 ? yo.manoI : yo.manoD);
-      meta.fromArray(mia || (yo ? reposo : destino || reposo));
+      meta.fromArray(mia?.centro || (yo ? reposo : destino || reposo));
+      const dedos = esqueletos[lado < 0 ? 0 : 1];
+      dedos.visible = !!mia; mano.visible = !mia;
+      if (mia) { dedos.userData.poner(mia.puntos); dedos.position.lerp(meta, dedos.userData.antes ? k : 1); }
+      dedos.userData.antes = !!mia;
       if (!destino) meta.y += Math.sin(t * 2 + lado) * .07;
       if (!yo && m === 'saluda' && lado > 0) meta.x += Math.sin(t * 11) * .22;
       if (!yo && m === 'baila') meta.y += Math.sin(t * 5 + (lado > 0 ? Math.PI : 0)) * .35;
@@ -1723,7 +1886,38 @@ async function crearMuneco(caja, lienzo) {
 const presentadora = crea('div', ''); presentadora.id = 'presentadora'; presentadora.dataset.gesto = 'normal';
 const cartelIA = crea('p', ''), esfera = crea('div', '', 'esfera'), lienzo = crea('canvas', '');
 esfera.append(lienzo);
-presentadora.append(esfera, cartelIA);
+const salir = crea('button', '✕', 'salir'); salir.type = 'button'; salir.setAttribute('aria-label', 'Volver al juego');
+const ropa = crea('button', '👗', 'ropa'); ropa.type = 'button'; ropa.setAttribute('aria-label', 'Cambiar atuendo');
+const armario = crea('div', '', 'armario');
+const ATUENDOS = [['nada', '🙂', 'Normal'], ['perrito', '🐶', 'Perrito'], ['gatito', '🐱', 'Gatito'], ['conejo', '🐰', 'Conejito'], ['flores', '🌸', 'Flores'], ['amor', '😍', 'Enamorado'], ['cool', '😎', 'Cool'], ['corona', '👑', 'Corona'], ['diablo', '😈', 'Diablito'], ['angel', '😇', 'Angelito'], ['payaso', '🤡', 'Payasito'], ['fiesta', '🥳', 'Año Nuevo'],
+  ['rubia', '👱', 'Rubia'], ['lacia', '💇', 'Lacia'], ['rizos', '👩‍🦱', 'Rizos'], ['afro', '🪩', 'Afro'], ['coletas', '🎀', 'Coletas'], ['rosa', '🌷', 'Bob rosa'], ['punk', '🎸', 'Punk'], ['elvis', '🕺', 'Copete']];
+function ponerAtuendo(id) {
+  if (!ATUENDOS.some(a => a[0] === id)) id = 'nada';
+  presentadora.dataset.atuendo = id;
+  [...armario.children].forEach(b => b.classList.toggle('puesto', b.dataset.id === id));
+}
+for (const [id, icono, nombre] of ATUENDOS) {
+  const b = crea('button', ''); b.type = 'button'; b.dataset.id = id; b.append(crea('i', icono), crea('span', nombre));
+  b.onclick = () => { ponerAtuendo(id); AJ.atuendo = id; guardarAJ(); gesto('guino', 1500, 9); };
+  armario.append(b);
+}
+ropa.onclick = e => { e.stopPropagation(); armario.classList.toggle('abierto'); };
+salir.onclick = e => { e.stopPropagation(); verCompleto(false); };
+armario.onclick = e => e.stopPropagation();
+presentadora.append(esfera, cartelIA, ropa, salir, armario);
+ponerAtuendo(AJ.atuendo);
+let autoEnPausa = false;
+function verCompleto(si) {
+  if (si === presentadora.classList.contains('completa')) return;
+  presentadora.classList.toggle('completa', si);
+  armario.classList.remove('abierto');
+  if (si) { autoEnPausa = auto; if (auto) modo(false); }
+  else { if (autoEnPausa && !auto) modo(true); autoEnPausa = false; }
+}
+presentadora.onclick = () => {
+  if (armario.classList.contains('abierto')) return armario.classList.remove('abierto');
+  verCompleto(!presentadora.classList.contains('completa'));
+};
 crearMuneco(presentadora, lienzo);
 const franja = crea('div', ''); franja.id = 'franja';   // las tres barras, con el muñeco a su izquierda
 $('meta').before(franja); franja.append($('meta'), $('likes'), $('batalla'), presentadora);
@@ -1745,6 +1939,7 @@ let pensando = false, ultimaActividad = 0, ultimaIA = Date.now(), ultimoChat = D
 const nombreIA = () => (AJ.iaNombre || 'Pixi').trim().slice(0, 20) || 'Luna';
 function pintarPresentadora() {
   const visible = AJ.luna || AJ.ia || imitando();
+  if (!visible) verCompleto(false);
   presentadora.classList.toggle('grande', imitando() && AJ.grande);
   presentadora.classList.toggle('activa', visible); franja.classList.toggle('conPixi', visible);
   if (!AJ.ia || iaCaida) cartelIA.textContent = '';
@@ -1888,7 +2083,7 @@ async function encenderCamara() {
   const sigo = () => camara === yo;
   try {
     decirEstado('Pidiendo permiso de cámara…');
-    yo.flujo = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:'user', width:{ideal:320}, height:{ideal:240}, frameRate:{ideal:24}}});
+    yo.flujo = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:'user', width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:30}}});
     if (!sigo()) return yo.flujo.getTracks().forEach(t => t.stop());
     yo.video = document.createElement('video'); yo.video.muted = true; yo.video.playsInline = true; yo.video.srcObject = yo.flujo;
     await yo.video.play();
@@ -1902,7 +2097,7 @@ async function encenderCamara() {
       {numFaces:1, outputFaceBlendshapes:true, outputFacialTransformationMatrixes:true});
     if (AJ.imitaManos) yo.manos = await crear(mp.HandLandmarker, 'hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task', {numHands:2});
     if (!sigo()) return cerrarCamara(yo);
-    yo.lista = true; callar(); decirEstado('✅ Pixi te está imitando. Cierra el panel y muévete.');
+    yo.lista = true; callar(); decirEstado('Mira de frente un momento, con la cara relajada…');
     pintarPresentadora();
     seguir(yo);
   } catch (e) {
@@ -1922,44 +2117,84 @@ function apagarCamara() {
   cerrarCamara(camara); camara = null; presentadora.imita = null; pintarPresentadora(); decirEstado('Cámara apagada.');
 }
 
+// Filtro "One Euro": quita el temblor cuando estás quieto y casi no retrasa cuando te mueves rápido
+function suavizar(c, clave, x, t, base = 1.6, rapidez = 3) {
+  const f = c.filtros.get(clave);
+  if (!f || t - f.t > 500) { c.filtros.set(clave, {x, d:0, t}); return x; }
+  const dt = Math.max(.001, (t - f.t) / 1000), alfa = corte => 1 / (1 + 1 / (2 * Math.PI * corte * dt));
+  f.d += alfa(1) * ((x - f.x) / dt - f.d);
+  f.x += alfa(base + rapidez * Math.abs(f.d)) * (x - f.x);
+  f.t = t; return f.x;
+}
 function seguir(c) {
   if (camara !== c) return;
   const inicio = performance.now();
   try {
-    if (c.video.readyState >= 2 && !document.hidden) leerMovimiento(c, inicio);
+    if (c.video.readyState >= 2 && !document.hidden && c.video.currentTime !== c.ultimoCuadro) { c.ultimoCuadro = c.video.currentTime; leerMovimiento(c, inicio); }
   } catch (e) { console.warn(e); }
-  c.reloj = setTimeout(() => seguir(c), Math.max(20, 66 - (performance.now() - inicio)));   // unas 15 veces por segundo
+  const gasto = performance.now() - inicio;    // hasta 30 veces por segundo; en celulares lentos baja solo para no trabar el juego
+  c.reloj = setTimeout(() => seguir(c), Math.max(12, gasto, 33 - gasto));
+}
+function formaMano(c, puntos, espejo) {          // posición y forma de una mano, con cada dedo
+  const an = c.video.videoWidth || 4, al = c.video.videoHeight || 3, medio = puntos[9], muneca = puntos[0];
+  const largo = Math.hypot((muneca.x - medio.x) * an, (muneca.y - medio.y) * al, ((muneca.z || 0) - (medio.z || 0)) * an) || 1;
+  const limitar = (v, m) => Math.max(-m, Math.min(m, v));
+  return {
+    centro:[limitar((.5 - medio.x) * 3.6 * espejo, 1.4), limitar((.55 - medio.y) * 3.2 - .2, 1.25), .85],
+    puntos:puntos.map(p => [(medio.x - p.x) * an / largo * .23 * espejo, (medio.y - p.y) * al / largo * .23, ((medio.z || 0) - (p.z || 0)) * an / largo * .23]),
+  };
 }
 function leerMovimiento(c, ahora) {
   const res = c.cara.detectForVideo(c.video, ahora), espejo = AJ.espejo ? 1 : -1;
   const cara = res.faceLandmarks?.[0], formas = res.faceBlendshapes?.[0]?.categories, matriz = res.facialTransformationMatrixes?.[0]?.data;
   const previo = presentadora.imita || {};
+  c.filtros ||= new Map();
   const p = {t:performance.now(), manoI:previo.manoI || null, manoD:previo.manoD || null, hayCara:!!cara};
   if (cara && formas && matriz) {
     const v = Object.fromEntries(formas.map(x => [x.categoryName, x.score]));
+    const par = n => ((v[n + 'Left'] || 0) + (v[n + 'Right'] || 0)) / 2;
     // giro de la cabeza a partir de la matriz (ordenada por columnas)
     const tono = Math.asin(Math.max(-1, Math.min(1, -matriz[9]))), lado = Math.atan2(matriz[8], matriz[10]), ladeo = Math.atan2(matriz[1], matriz[5]);
-    const punta = cara[1];
-    const crudo = {tono, lado, ladeo, x:.5 - punta.x, y:.5 - punta.y};
-    c.centro ||= crudo;                          // la primera postura es la posición de descanso
-    p.giro = [crudo.tono - c.centro.tono, -(crudo.lado - c.centro.lado) * espejo, -(crudo.ladeo - c.centro.ladeo) * espejo];
-    p.cuerpo = [(crudo.x - c.centro.x) * 1.4 * espejo, (crudo.y - c.centro.y) * .9];
-    const parpado = [v.eyeBlinkLeft || 0, v.eyeBlinkRight || 0];
-    p.ojos = AJ.espejo ? parpado : parpado.reverse();
-    p.boca = v.jawOpen || 0;
-    p.sonrisa = ((v.mouthSmileLeft || 0) + (v.mouthSmileRight || 0)) / 2;
-    p.triste = ((v.mouthFrownLeft || 0) + (v.mouthFrownRight || 0)) / 2;
-    p.pico = v.mouthPucker || 0;
-    p.sube = v.browInnerUp || 0;
-    p.baja = ((v.browDownLeft || 0) + (v.browDownRight || 0)) / 2;
+    const crudo = {
+      tono, lado, ladeo, x:.5 - cara[1].x, y:.5 - cara[1].y,
+      boca:v.jawOpen || 0, sonrisa:par('mouthSmile'), triste:par('mouthFrown'), pico:v.mouthPucker || 0,
+      sube:v.browInnerUp || 0, baja:par('browDown'), ojoI:v.eyeBlinkLeft || 0, ojoD:v.eyeBlinkRight || 0,
+    };
+    // Al empezar (o al tocar Centrar) aprende tu cara en reposo durante un segundo
+    if (!c.centro) {
+      c.muestras ||= [];
+      c.muestras.push(crudo);
+      if (c.muestras.length >= 20) {
+        c.centro = Object.fromEntries(Object.keys(crudo).map(k => [k, c.muestras.reduce((a, m) => a + m[k], 0) / c.muestras.length]));
+        c.muestras = null; c.filtros.clear(); decirEstado('✅ Pixi te está imitando. Cierra el panel y muévete.');
+      }
+    }
+    const base = c.centro || crudo;
+    const gesto_ = (k, fuerza) => suavizar(c, k, Math.max(0, Math.min(1, (crudo[k] - Math.min(.35, base[k])) / (1 - Math.min(.35, base[k])) * fuerza)), ahora, 2.5, 6);
+    const parpado = k => suavizar(c, k, Math.max(0, Math.min(1, (crudo[k] - Math.min(.3, base[k])) / (.55 - Math.min(.3, base[k])))), ahora, 6, 8);
+    p.giro = [suavizar(c, 'gx', (crudo.tono - base.tono) * 1.15, ahora),
+      suavizar(c, 'gy', -(crudo.lado - base.lado) * espejo * 1.15, ahora), suavizar(c, 'gz', -(crudo.ladeo - base.ladeo) * espejo * 1.1, ahora)];
+    p.cuerpo = [suavizar(c, 'x', (crudo.x - base.x) * 1.6 * espejo, ahora), suavizar(c, 'y', (crudo.y - base.y) * 1.1, ahora)];
+    const ojos = [parpado('ojoI'), parpado('ojoD')];
+    p.ojos = AJ.espejo ? ojos : ojos.reverse();
+    p.boca = gesto_('boca', 1.6); p.sonrisa = gesto_('sonrisa', 1.4); p.triste = gesto_('triste', 1.8);
+    p.pico = gesto_('pico', 1.2); p.sube = gesto_('sube', 1.5); p.baja = gesto_('baja', 1.7);
+    // a dónde miras y si tuerces la boca
+    const miraX = ((v.eyeLookOutRight || 0) + (v.eyeLookInLeft || 0) - (v.eyeLookOutLeft || 0) - (v.eyeLookInRight || 0)) / 2 * espejo;
+    p.mira = [suavizar(c, 'mx', miraX, ahora, 3, 5), suavizar(c, 'my', par('eyeLookUp') - par('eyeLookDown'), ahora, 3, 5)];
+    p.torcida = suavizar(c, 'tor', ((v.mouthRight || 0) - (v.mouthLeft || 0)) * espejo, ahora, 2.5, 6);
   }
   c.paso = (c.paso || 0) + 1;
   if (c.manos && c.paso % 2 === 0) {             // las manos se leen la mitad de veces para no calentar el celular
-    const puntos = c.manos.detectForVideo(c.video, ahora + 1).landmarks || [];
-    const vistas = puntos.map(m => [(.5 - m[9].x) * 3.6 * espejo, (.55 - m[9].y) * 3.2 - .2, .8])
-      .map(([x, y, z]) => [Math.max(-1.45, Math.min(1.45, x)), Math.max(-1.35, Math.min(1.2, y)), z]).sort((a, b) => a[0] - b[0]);
-    p.manoI = vistas.length === 2 ? vistas[0] : vistas[0]?.[0] < 0 ? vistas[0] : null;
-    p.manoD = vistas.length === 2 ? vistas[1] : vistas[0]?.[0] >= 0 ? vistas[0] : null;
+    const vistas = (c.manos.detectForVideo(c.video, ahora + 1).landmarks || []).map(m => formaMano(c, m, espejo)).sort((a, b) => a.centro[0] - b.centro[0]);
+    const izq = vistas.length === 2 ? vistas[0] : vistas[0]?.centro[0] < 0 ? vistas[0] : null;
+    const der = vistas.length === 2 ? vistas[1] : vistas[0]?.centro[0] >= 0 ? vistas[0] : null;
+    for (const [lado, nueva] of [['manoI', izq], ['manoD', der]]) {
+      if (!nueva) { if (ahora - (c[lado] || 0) > 300) p[lado] = null; continue; }     // un parpadeo del lector no la borra
+      c[lado] = ahora;
+      p[lado] = {centro:nueva.centro.map((x, i) => suavizar(c, lado + i, x, ahora, 2, 1.5)),
+        puntos:nueva.puntos.map((pt, i) => pt.map((x, k) => suavizar(c, lado + i + '.' + k, x, ahora, 2.5, 4)))};
+    }
   }
   presentadora.imita = p;
 }
@@ -2035,7 +2270,7 @@ function abrirAjustes() {
       boton('👋 Que salude', () => probarIA('saludo')), boton('😂 Chiste', () => probarIA('chiste')), boton('🎤 Que cante', () => probarIA('cancion'))),
     avisoIA,
     crea('h3', '🎥 PIXI ME IMITA'), crea('small', 'La cámara se analiza en tu celular: no se muestra ni se envía. Apaga la cámara de TikTok antes de activarla.'),
-    fila(boton('🎥 Activar cámara', encenderCamara), boton('⏹ Apagar', apagarCamara), boton('🎯 Centrar', () => { if (camara) camara.centro = null; })),
+    fila(boton('🎥 Activar cámara', encenderCamara), boton('⏹ Apagar', apagarCamara), boton('🎯 Centrar', () => { if (camara) { camara.centro = null; camara.muestras = null; decirEstado('Mira de frente, con la cara relajada…'); } })),
     avisoCamara = crea('small', estadoCamara),
     casilla('imitaManos', 'Imitar también las manos'), casilla('espejo', 'Modo espejo'), casilla('callaAlImitar', 'La voz automática calla mientras me imita'),
     casilla('grande', 'Pixi grande mientras me imita'),
