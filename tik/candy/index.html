@@ -296,13 +296,14 @@ const BASE = {
   voz:'', velocidad:1, tono:1, volumen:1,
   prohibidas:'mierda, puta, puto, pendejo, cabron, verga, conchatumadre, ctm, csm, hdp, huevon, maricon, imbecil, idiota', sinEnlaces:true, largo:90, pausaPersona:15,
   verTexto:false, luna:true, imitaManos:true, espejo:true, callaAlImitar:true, grande:false, personajes:true, efectos:1,
-  ia:false, iaRegalos:true, iaLlegadas:true, iaApodos:true, iaCanta:30, iaNombre:'Pixi', iaEstilo:'coqueta', iaResponde:'todos', iaPausa:6, iaSola:25, iaSiempre:true, ahorro:true, memoria:true, comentaJuego:'gratis', misFrases:'',
+  ia:false, iaRegalos:true, iaLlegadas:true, iaApodos:true, iaCanta:30, iaNombre:'Pixi', iaEstilo:'coqueta', iaResponde:'todos', iaPausa:10, iaSola:45, iaSiempre:true, ahorro:false, memoria:true, comentaJuego:'mixto', creador:'Este juego lo creó Willy. Si lo quieres para tu live, escríbele a @irwhins.', misFrases:'',
   metaTaps:500, movsTaps:3, rescate:20, vip:[], mudos:[],
 };
 const AJ = (() => { try { const g = JSON.parse(localStorage.getItem('gemas-config'));
   if (g && !('verTexto' in g)) { delete g.iaPausa; delete g.iaSola; }      // ritmo nuevo de la anfitriona
   if (g && !('iaSiempre' in g)) { delete g.iaSola; delete g.iaEstilo; }  // Pixi más hablador
   if (g?.fraseLlegada === 'Bienvenido {nombre}') delete g.fraseLlegada;          // ahora saluda con Hola
+  if (g && !('creador' in g)) { delete g.ahorro; delete g.comentaJuego; delete g.iaPausa; delete g.iaSola; }  // más natural
   return {...BASE, ...g}; } catch { return {...BASE}; } })();
 if (AJ.iaNombre === 'Luna') AJ.iaNombre = 'Pixi';
 const guardarAJ = () => { try { localStorage.setItem('gemas-config', JSON.stringify(AJ)); } catch {} };
@@ -1530,7 +1531,7 @@ Object.assign(window.juego, {
     if (aprender(d)) return;
     reaccion(/(ja){2,}|jsjs|😂|🤣/i.test(d.texto) ? 'risa' : 'mira', 1800, 1);
     const suya = comentarioIA(d);
-    if (iaManda() && suya) return;
+    if (suya && (iaManda() || (AJ.creador && PREGUNTA_JUEGO.test(sinTilde(d.texto))))) return;
     const respaldo = AJ.ia && iaCaida;
     if (!(AJ.leer || respaldo) || !(esVip(d) || FILTRO[AJ.quien]?.(d))) return;
     const antes = ultimoLeido.get(claveDe(d)) || 0;
@@ -2019,6 +2020,8 @@ async function hablaIA(tipo, mensajes = [], eventos = []) {
       method:'POST', headers:{'content-type':'text/plain'}, signal:AbortSignal.timeout(18000),
       body:JSON.stringify({tipo, mensajes:mensajes.map(conApodo), eventos:eventos.map(conApodo), apodos:AJ.iaApodos,
         nombre:nombreIA(), estilo:AJ.iaEstilo, juego:estadoJuego(),
+        creador:AJ.creador, presentes:[...enLive].filter(([n, t]) => Date.now() - t < 900000 && ![...mensajes, ...eventos].some(x => x.usuario === n) && !fichaDe(n, false)?.no)
+          .slice(-6).map(([n]) => ({usuario:n, recuerdo:resumen(n)?.slice(0, 100)})),
         memoria:AJ.memoria, historias:AJ.memoria ? MEM.live : [], dichos:AJ.memoria ? MEM.dichos : []}),
     });
     const d = await r.json();
@@ -2031,7 +2034,7 @@ async function hablaIA(tipo, mensajes = [], eventos = []) {
       else if (presentes.has(n)) anotarDato(fichaDe(n), dato);
     }
     if (!AJ.ia || tienePalabraFea(d.texto)) return true;
-    MEM.dichos.push(d.texto.replace(/\s+/g, ' ').slice(0, 90)); if (MEM.dichos.length > 6) MEM.dichos.shift(); guardarMemoria();
+    MEM.dichos.push(d.texto.replace(/\s+/g, ' ').slice(0, 90)); if (MEM.dichos.length > 12) MEM.dichos.shift(); guardarMemoria();
     const rap = tipo === 'cancion';
     if (rap) reaccion('baila', Math.min(12000, d.texto.length * 70), 2); else if (tipo === 'chiste') reaccion('risa', 4000, 1);
     mostrarIA(d.texto.replace(/\n/g, ' / '));
@@ -2083,11 +2086,19 @@ function regaloIA(nombre, usuario, cantidad, diamantes, malo, valor) {
   anotarEvento('regalo', nombreHablado(usuario), {regalo:nombre, cantidad, monedas:(diamantes || valor || 1) * cantidad, bando:malo ? 'villano' : 'heroe'});
 }
 const iaManda = () => AJ.ia && !iaCaida;
+const PREGUNTA_JUEGO = /(quien (hizo|creo|programo|invento)|quien es el (creador|dueno)|de quien es (el|este) juego|que juego es|como se llama (el|este) juego|(donde|como) (consigo|tengo|descargo|compro|puedo tener|se descarga|se consigue)|quiero (el|este|ese|tener el) juego|(cuanto|que) (cuesta|vale|precio)( es)?( el juego)?|me (lo )?(vendes|pasas) (el )?juego|juego.{0,20}(link|enlace|precio))/;
+let ultimaRespuestaJuego = 0;
 function comentarioIA(d) {                       // decide si le toca responder este mensaje
   ultimoChat = ultimaActividad = Date.now();
-  if (!AJ.ia || esMudo(d)) return;
+  if (esMudo(d)) return;
+  const delJuego = !!AJ.creador && PREGUNTA_JUEGO.test(sinTilde(d.texto));
+  if (delJuego && !iaManda()) {                  // sin IA se contesta igual, con tu texto
+    if (Date.now() - ultimaRespuestaJuego > 30000) { ultimaRespuestaJuego = Date.now(); const r = `${nombreHablado(d.usuario)}, ${AJ.creador.replace(/@/g, 'arroba ')}`; mostrarIA(r); decir(r, 2); }
+    return true;
+  }
+  if (!AJ.ia) return;
   const llaman = sinTilde(d.texto).includes(sinTilde(nombreIA()));
-  const toca = llaman || (AJ.iaResponde === 'todos') || (AJ.iaResponde === 'filtro' && (esVip(d) || !!FILTRO[AJ.quien]?.(d)));
+  const toca = delJuego || llaman || (AJ.iaResponde === 'todos') || (AJ.iaResponde === 'filtro' && (esVip(d) || !!FILTRO[AJ.quien]?.(d)));
   const t = textoHablado(d.texto);
   if (!toca || !t) return false;
   if (AJ.ahorro && /\b(canta|cancion|regueton|reggaeton|perreo|rap)\b/.test(sinTilde(d.texto)) && cancionGratis(nombreHablado(d.usuario))) return true;
@@ -2097,8 +2108,8 @@ function comentarioIA(d) {                       // decide si le toca responder 
   return true;
 }
 // ----- Memoria: lo que Pixi recuerda de cada persona (se guarda solo en este celular) -----
-const MEM = (() => { try { const g = JSON.parse(localStorage.getItem('gemas-memoria')); return {gente:g?.gente || {}, live:g?.live || [], dichos:g?.dichos || []}; }
-  catch { return {gente:{}, live:[], dichos:[]}; } })();
+const MEM = (() => { try { const g = JSON.parse(localStorage.getItem('gemas-memoria')); return {gente:g?.gente || {}, live:g?.live || [], dichos:g?.dichos || [], usadas:g?.usadas || []}; }
+  catch { return {gente:{}, live:[], dichos:[], usadas:[]}; } })();
 let tMemoria = 0;
 function guardarMemoria() {
   clearTimeout(tMemoria);
@@ -2111,6 +2122,7 @@ function guardarMemoria() {
 // nunca se guardan datos delicados ni de contacto
 const DELICADO = /salud|enferm|diabet|cancer|depre|ansiedad|embaraz|operaci|religi|dios|iglesia|polit|voto|elecci|presidente|gay|lesbi|trans|sexual|sexo|novi|ex\b|sueldo|deuda|plata|dinero|direcci|calle|avenida|jiron|\bjr\b|\bav\b|urbaniz|manzana|\bmz\b|\blote\b|pasaje|telefono|celular|whatsapp|numero|dni|clave|contrase|edad|años|colegio|escuela|muri|falleci|suicid|matar|abus|golpe|preso|carcel|polici|@|\d{4,}/;
 const seguro = t => !!t && !DELICADO.test(sinTilde(t)) && !tienePalabraFea(t) && !/(https?:|www\.|\.com\b)/i.test(t);
+const enLive = new Map();                        // quiénes han pasado por este live y cuándo
 const cuentas = new Map();                       // nombre que se lee -> cuenta de TikTok
 const claveMem = nombre => cuentas.get(nombre) || nombre;
 function fichaDe(nombre, crear = true) {
@@ -2121,6 +2133,7 @@ function fichaDe(nombre, crear = true) {
 }
 function visita(d) {
   const nombre = nombreHablado(d.usuario); if (d.cuenta) cuentas.set(nombre, d.cuenta);
+  if (nombre !== 'alguien') { enLive.delete(nombre); enLive.set(nombre, Date.now()); if (enLive.size > 60) enLive.delete(enLive.keys().next().value); }
   const f = fichaDe(nombre); if (!f || f.no) return;
   const hoy = new Date().toLocaleDateString('en-CA');
   if (f.dia !== hoy) { f.dia = hoy; f.visitas++; }
@@ -2191,9 +2204,9 @@ const DICHOS = {
   salvado: ['¡{n}, me salvaste! Te debo la vida y media gema.', '¡{n} al rescate! Eso es amor del bueno.', 'Aplausos para {n}, que llegó justo a tiempo.'],
   combo: ['¡Qué combo! Ni yo sabía que era tan bueno.', '¡Miren eso, explota todo! Qué belleza.', '¡Combo! Que alguien haya grabado eso, por favor.'],
   taps: ['¡Movimientos nuevos gracias a sus deditos! Los amo.', 'Esos taps valen oro. Ganamos movimientos.'],
-  heroe: ['¡Gracias, {n}! Así se quiere a un muñeco.', '{n}, qué detallazo. Me has derretido las gemas.', '¡{n} está en mi equipo! Gracias, corazón.'],
-  villano: ['¡{n}! ¿Así me pagas? Qué traición tan bien hecha.', 'Ay, {n}, con esa carita y saboteando.', '{n} eligió la villanía. Te miro feo, pero con cariño.'],
-  llega: ['¡Hola, {n}! Pasa, que hay gemas para todos.', 'Hola, {n}. Justo a ti te estaba esperando.', '¡Hola, {n}! Toma asiento y elige equipo.'],
+  heroe: ['¡Gracias, {n}! Así se quiere a un muñeco.', '{n}, con detalles así me vas a enamorar.', '¡Qué generosidad la de {n}! Tomo nota.', '{n} al poder. Mil gracias.', '{n}, qué detallazo. Me has derretido las gemas.', '¡{n} está en mi equipo! Gracias, corazón.'],
+  villano: ['¡{n}! ¿Así me pagas? Qué traición tan bien hecha.', '{n}, eso dolió en todas las gemas.', 'Vaya, {n}. Te gusta verme sufrir, ¿no?', 'Ay, {n}, con esa carita y saboteando.', '{n} eligió la villanía. Te miro feo, pero con cariño.'],
+  llega: ['¡Hola, {n}! Pasa, que hay gemas para todos.', 'Mira quién llegó: {n}. Se iluminó el tablero.', 'Hola, {n}. Ponte cómodo, que esto se pone bueno.', '{n}, hola. Llegas con muy buena vibra.', 'Hola, {n}. Justo a ti te estaba esperando.', '¡Hola, {n}! Toma asiento y elige equipo.'],
   sigue: ['{n}, gracias por seguirme. Ya somos inseparables.', '¡{n} me sigue! Hoy duermo feliz.'],
   comparte: ['{n} compartió el live. Eso es amor del verdadero.', 'Gracias por compartir, {n}. Trae a toda la familia.'],
 };
@@ -2205,9 +2218,13 @@ const CANCIONES = [
   ['Brilla que brilla, rompe la fila,', 'mira la racha que nadie vacila,', 'con {n} presente se siente el poder,', 'en este juego no vamo a perder.'],
 ];
 const bolsas = {};
+function usada(frase) { MEM.usadas.push(String(frase)); if (MEM.usadas.length > 60) MEM.usadas.shift(); guardarMemoria(); return frase; }
 function sacar(clave, lista) {                   // sin repetir hasta haberlas usado todas
   if (!bolsas[clave]?.length) bolsas[clave] = [...lista].sort(() => Math.random() - .5);
-  return bolsas[clave].pop();
+  const b = bolsas[clave];
+  let i = b.findLastIndex(x => !MEM.usadas.includes(String(x)));
+  if (i < 0) i = b.length - 1;
+  return usada(b.splice(i, 1)[0]);
 }
 function soltarDicho(clave, prioridad = 1, datos = {}) {
   const valores = {mov:movs, nivel, faltan:Math.max(0, meta() - puntos), n:'', ...datos};
@@ -2217,7 +2234,7 @@ function soltarDicho(clave, prioridad = 1, datos = {}) {
 let ultimaFraseJuego = 0, casiEn = 0, ultimaCancion = 0;
 function comentar(clave, paraIA, urgente = false, datos = {}) {
   if (!AJ.ia || AJ.comentaJuego === 'no') return;
-  if (AJ.comentaJuego === 'ia' && !iaCaida && hayPublico()) return juegoIA(paraIA, urgente);
+  if ((AJ.comentaJuego === 'ia' || (AJ.comentaJuego === 'mixto' && urgente)) && !iaCaida && hayPublico()) return juegoIA(paraIA, urgente);
   if (!urgente && (hablando || porDecir.length || Date.now() - ultimaFraseJuego < 9000)) return;
   ultimaFraseJuego = Date.now(); soltarDicho(clave, urgente ? 2 : 1, datos);
 }
@@ -2243,6 +2260,18 @@ function cancionGratis(nombre = 'mi gente', probando = false) {
 }
 // Frases propias para rellenar silencios: no gastan cupo y siguen sonando si la IA se acaba
 const FRASES = [
+  'Tengo una duda existencial: si una gema explota y nadie mira, ¿cuenta como combo?',
+  'Hoy me siento tan bien que hasta a los villanos les guardaría asiento.',
+  '¿Dulce o salado? Elijan bien, que de eso depende nuestra amistad.',
+  'Si fueran una gema, ¿de qué color serían? Yo tengo mis sospechas.',
+  'Cuéntenme lo mejor que les pasó hoy. Lo peor lo lloramos juntos después.',
+  'Hay alguien en este live con una sonrisa preciosa. Sí, a ti te hablo.',
+  '¿Quién manda el primer saludo? Prometo no hacerme de rogar. Bueno, un poquito.',
+  'Recomienden una película, que las gemas no tienen televisión.',
+  'Si adivinan en qué nivel voy a llegar hoy, les dedico una canción.',
+  'Me dijeron que aquí llega pura gente bonita. Hasta ahora no me han mentido.',
+  '¿Team madrugar o team dormir hasta tarde? Confiesen.',
+  'Estoy coleccionando saludos. Me falta justo el tuyo.',
   'Ay, qué silencio. ¿Se quedaron mirando tanta belleza?',
   'A ver, cuéntenme: ¿desde qué país me están espiando?',
   'No es por presumir, pero hoy amanecí con un brillo que ni las gemas.',
@@ -2267,7 +2296,9 @@ const FRASES = [
 let porSoltar = [], ultimaVoz = Date.now(), turnoSolo = 0;
 function frasePropia() {
   if (!porSoltar.length) porSoltar = [...FRASES, ...AJ.misFrases.split('\n').map(t => t.trim()).filter(Boolean)].sort(() => Math.random() - .5);
-  const frase = porSoltar.pop(), delJuego = turnoSolo % 9 === 0;
+  let cual = porSoltar.findLastIndex(x => !MEM.usadas.includes(x));
+  if (cual < 0) cual = porSoltar.length - 1;
+  const frase = usada(porSoltar.splice(cual, 1)[0]), delJuego = turnoSolo % 9 === 0;
   const texto = delJuego ? (movs <= 5 ? `Me quedan ${movs} movimientos y el corazón en la mano. ¿Quién me ayuda?` : `Vamos en el nivel ${nivel} y me quedan ${movs} movimientos. Nada de nervios, casi nada.`) : frase;
   gesto('guino', 2500, 4); mostrarIA(texto); decir(texto, 1, {tono:1.1});
 }
@@ -2499,10 +2530,11 @@ function abrirAjustes() {
       grupo('Cuándo habla', barra('iaPausa', 'Segundos entre respuestas', 5, 60, 5), barra('iaSola', 'Habla solo cada (segundos de silencio, 0 = no)', 0, 180, 5),
         casilla('iaSiempre', 'Sin gente, habla con frases gratis'),
         nota(!enVivo ? 'Sin live conectado.' : espectadores === null ? 'Live conectado.' : `Mirando ahora: ${espectadores}.`)),
-      grupo('Ahorro de cupo', casilla('ahorro', 'Modo ahorro'),
-        nota('Saludos, seguidores, canciones y regalos de menos de 30 monedas salen con frases gratis. La IA queda para el chat y los regalos grandes.'),
-        opciones('comentaJuego', 'Comentar el juego', [['gratis', 'Con frases gratis'], ['ia', 'Con IA (gasta)'], ['no', 'No comentar']]),
+      grupo('Ahorro de cupo', casilla('ahorro', 'Modo ahorro (más frases guardadas)'),
+        nota('Si lo activas, saludos, seguidores, canciones y regalos de menos de 30 monedas salen con frases gratis.'),
+        opciones('comentaJuego', 'Comentar el juego', [['mixto', 'Lo importante con IA'], ['gratis', 'Solo frases gratis'], ['ia', 'Todo con IA (gasta)'], ['no', 'No comentar']]),
         escrito('misFrases', 'Tus propias frases gratis (una por línea)', true)),
+      grupo('Si preguntan por el juego', escrito('creador', 'Qué responder (quién lo hizo y cómo contactarte)', true)),
       grupo('Gratis', fila(boton('🎤 Reguetón', () => cancionGratis('mi gente', true)), boton('🏆 Gana', () => soltarDicho('gana', 2)), boton('😭 Pierde', () => soltarDicho('pierde', 2)))),
       grupo('Probar', fila(boton('👋 Que salude', () => probarIA('saludo')), boton('😂 Chiste', () => probarIA('chiste')), boton('🎤 Que cante', () => probarIA('cancion')))),
     ]],
