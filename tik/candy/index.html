@@ -193,6 +193,9 @@ img.regalo{width:30px;height:30px;object-fit:contain;vertical-align:middle;margi
 #ajustes .grupo{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:14px;padding:4px 12px 10px;margin-top:10px}
 #ajustes .grupo h3{margin:8px 0 2px}
 #ajustes .grupo label:last-child{border-bottom:0}
+#ajustes .recuerdo{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #ffffff1a}
+#ajustes .recuerdo span{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+#ajustes .recuerdo button{flex:none;width:36px;height:36px;padding:0}
 #ajustes .cuerpo{flex:1;overflow-y:auto;padding:4px 12px 30px;-webkit-overflow-scrolling:touch}
 #ajustes h3{margin:18px 0 6px;font-size:14px;color:#ffe45c;letter-spacing:.5px}
 #ajustes label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;font-size:14px;border-bottom:1px solid #ffffff14}
@@ -292,8 +295,8 @@ const BASE = {
   llegada:'no', fraseLlegada:'Hola {nombre}', graciasRegalo:false, graciasSigue:false, graciasComparte:false, anunciar:false,
   voz:'', velocidad:1, tono:1, volumen:1,
   prohibidas:'mierda, puta, puto, pendejo, cabron, verga, conchatumadre, ctm, csm, hdp, huevon, maricon, imbecil, idiota', sinEnlaces:true, largo:90, pausaPersona:15,
-  verTexto:false, luna:true, imitaManos:true, espejo:true, callaAlImitar:true, grande:false, iaJuego:true, personajes:true, efectos:1,
-  ia:false, iaRegalos:true, iaLlegadas:true, iaApodos:true, iaCanta:30, iaNombre:'Pixi', iaEstilo:'coqueta', iaResponde:'todos', iaPausa:6, iaSola:25, iaSiempre:true,
+  verTexto:false, luna:true, imitaManos:true, espejo:true, callaAlImitar:true, grande:false, personajes:true, efectos:1,
+  ia:false, iaRegalos:true, iaLlegadas:true, iaApodos:true, iaCanta:30, iaNombre:'Pixi', iaEstilo:'coqueta', iaResponde:'todos', iaPausa:6, iaSola:25, iaSiempre:true, ahorro:true, memoria:true, comentaJuego:'gratis', misFrases:'',
   metaTaps:500, movsTaps:3, rescate:20, vip:[], mudos:[],
 };
 const AJ = (() => { try { const g = JSON.parse(localStorage.getItem('gemas-config'));
@@ -539,7 +542,7 @@ async function resolver(movida = []) {
   while ((g = grupos()).length && vueltas++ < 30) {
     combo++;
     if (combo >= 2) reaccion(combo >= 4 ? 'sorpresa' : combo === 3 ? 'celebra' : 'guino', 1800, combo >= 4 ? 2 : 1);
-    if (combo === 4) juegoIA('¡acaba de salir un combo enorme en cadena!');
+    if (combo === 4) comentar('combo', '¡acaba de salir un combo enorme en cadena!');
     const w = PALABRAS[Math.min(combo, 5)];
     if (w) { texto(w, T*COLS/2, T*FILAS/2, T*1.1, 1100); }
     await eliminar(g.flat(), false, especiales(g, movida));
@@ -557,13 +560,15 @@ async function mover(a, b) {
   movs--; hud();
   ultimoMovimiento = Date.now();
   if (movs === 6) reaccion('asustada', 3500, 2);
-  if (movs === 6) juegoIA(`solo quedan 6 movimientos y faltan ${Math.max(0, meta() - puntos)} puntos`);
+  if (movs === 6) comentar('pocos', `solo quedan 6 movimientos y faltan ${Math.max(0, meta() - puntos)} puntos`, true);
+  if (movs === 2) comentar('ultimos', 'solo quedan 2 movimientos');
   if (arco) {
     const [x, otra, posOtra] = arco, pos = posOtra === b ? a : b;
     x.objetivo = otra.color >= 0 ? otra.color : undefined;
     await eliminar([pos], true);
   }
   await resolver([a, b]);
+  if (puntos < meta() && puntos >= meta() * .8 && casiEn !== nivel) { casiEn = nivel; comentar('casi', `ya casi se gana el nivel ${nivel}`); }
   trasJugada();
 }
 
@@ -847,7 +852,7 @@ async function esperarRescate() {
   caja.replaceChildren(crea('h2', '💥 ¡SIN MOVIMIENTOS!'), reloj, crea('p', 'Envía un regalo de ayuda'), ayudas, crea('h3', '❤️ ¡o den taps a la pantalla!'), taps);
   caja.className = 'ver'; sonido('malo');
   reaccion('asustada', AJ.rescate * 1000, 4);
-  juegoIA(`¡se acabaron los movimientos! Hay ${AJ.rescate} segundos para salvar la partida con un regalo de ayuda o con taps: pide auxilio`, true);
+  comentar('rescate', `¡se acabaron los movimientos! Hay ${AJ.rescate} segundos para salvar la partida con un regalo de ayuda o con taps: pide auxilio`, true);
   const fin = Date.now() + AJ.rescate * 1000;
   while (Date.now() < fin) {
     reloj.textContent = Math.ceil((fin - Date.now()) / 1000);
@@ -865,6 +870,7 @@ async function esperarRescate() {
       if (foto) { cara = new Image(); cara.src = foto; }
       caja.replaceChildren(cara, crea('h2', `🦸 ¡${quien} te salvó!`), crea('p', `${icono} La partida continúa`));
       caja.className = 'ver salvado'; hud(); sonido('regalo'); fuegos();
+      if (quien !== 'LOS LIKES') comentar('salvado', `${quien} salvó la partida`, true, {n:quien});
       await espera(3500); caja.className = '';
       return true;
     }
@@ -930,13 +936,13 @@ async function turno(accion) {
 
 async function revisarFin() {
   if (puntos >= meta()) {
-    juegoIA(`¡SE GANÓ el nivel ${nivel}! Hay que celebrarlo`, true);
+    comentar('gana', `¡SE GANÓ el nivel ${nivel}! Hay que celebrarlo`, true);
     gestoHasta = 0; reaccion('baila', 6000, 4);
     ['🎉','⭐','🏆'].forEach(lluvia); await podio(true);
     nivel++; puntos = 0; movs = 40; tablero(); presentarNivel();
   } else if (movs <= 0) {
     if (await esperarRescate()) { gestoHasta = 0; return void reaccion('celebra', 3000, 4); }   // alguien lo salvó
-    juegoIA(`se PERDIÓ la partida en el nivel ${nivel}, se vuelve a empezar`, true);
+    comentar('pierde', `se PERDIÓ la partida en el nivel ${nivel}, se vuelve a empezar`, true);
     gestoHasta = 0; reaccion('triste', 6000, 4);
     await podio(false);
     nivel = 1; puntos = 0; movs = 40; tablero();
@@ -996,6 +1002,7 @@ window.juego = {
     nombre = clave || regaloExtra(nombre, diamantes || 1, imagen);
     const g = info(nombre);
     regaloIA(nombre, usuario, cantidad, diamantes, g.malo, g.valor);
+    if (diamantes) { const f = fichaDe(nombreHablado(usuario)); if (f && !f.no) { f.regalos += cantidad; f.t = Date.now(); guardarMemoria(); } }
     if (g.malo) reaccion('enojada', 3000, 3); else reaccion((diamantes || 1) * cantidad >= 30 ? 'amor' : 'celebra', 3200, 3);
     if (clave && diamantes) g.valor = diamantes;
     if (clave && imagen && g.img !== imagen) { g.img = imagen; pintarLado(); }
@@ -1004,7 +1011,7 @@ window.juego = {
   likes(n = 1) {
     likes += n;
     reaccion('coqueta', 1500, 1);
-    while (likes >= AJ.metaTaps) { likes -= AJ.metaTaps; movs += AJ.movsTaps; reaccion('celebra', 2500, 2); juegoIA(`con sus taps el público ganó ${AJ.movsTaps} movimientos`); avisar(`❤️ ¡Taps completos! +${AJ.movsTaps} movimientos`); }
+    while (likes >= AJ.metaTaps) { likes -= AJ.metaTaps; movs += AJ.movsTaps; reaccion('celebra', 2500, 2); comentar('taps', `con sus taps el público ganó ${AJ.movsTaps} movimientos`); avisar(`❤️ ¡Taps completos! +${AJ.movsTaps} movimientos`); }
     hud();
   },
 };
@@ -1516,10 +1523,11 @@ function saludar(d) {
 }
 Object.assign(window.juego, {
   chat(d) {
-    recordar(d);
+    recordar(d); visita(d);
     ultimoChat = Date.now();
     if (esMudo(d) || tienePalabraFea(d.texto) || (AJ.sinEnlaces && /(https?:|www\.|\.(com|net|org|pe|io|me|ly)\b)/i.test(d.texto))) return;
     burbuja(d, d.texto);
+    if (aprender(d)) return;
     reaccion(/(ja){2,}|jsjs|😂|🤣/i.test(d.texto) ? 'risa' : 'mira', 1800, 1);
     const suya = comentarioIA(d);
     if (iaManda() && suya) return;
@@ -1533,7 +1541,7 @@ Object.assign(window.juego, {
     decir(AJ.decirNombre ? `${nombreHablado(d.usuario)} dice: ${t}` : t);
   },
   entra(d) {
-    recordar(d);
+    recordar(d); visita(d);
     reaccion('saluda', 2200, 1);
     if (!(iaManda() && AJ.iaLlegadas)) return saludar(d);
     if (esMudo(d) || saludados.has(claveDe(d))) return;
@@ -1542,7 +1550,7 @@ Object.assign(window.juego, {
     anotarEvento('llega', nombreHablado(d.usuario));
   },
   sigue(d) {
-    d.sigue = true; recordar(d);
+    d.sigue = true; recordar(d); visita(d);
     if (esMudo(d)) return;
     reaccion('amor', 2600, 2);
     burbuja(d, '➕ te empezó a seguir');
@@ -1550,7 +1558,7 @@ Object.assign(window.juego, {
     else if (AJ.graciasSigue || (AJ.ia && AJ.iaRegalos)) decir(`Gracias ${nombreHablado(d.usuario)} por seguirme`, 2);
   },
   comparte(d) {
-    recordar(d);
+    recordar(d); visita(d);
     if (esMudo(d)) return;
     burbuja(d, '📤 compartió el live');
     reaccion('guino', 2200, 2);
@@ -1981,11 +1989,13 @@ function ritmo(activo) {                         // base de rap hecha con sonido
   clearInterval(baseRap); baseRap = null;
   if (!activo || !audio || silencio) return;
   let paso = 0;
-  baseRap = setInterval(() => {
-    if (paso % 4 === 0) tono(70, .16, 'sine', 0, .25); else if (paso % 4 === 2) tono(190, .07, 'triangle', 0, .16);
-    tono(paso % 8 < 4 ? 523 : 392, .04, 'square', 0, .025);
-    if (++paso > 90) ritmo(false);
-  }, 240);
+  baseRap = setInterval(() => {                  // dembow: bombo en cada tiempo y caja sincopada
+    const t = paso % 16;
+    if (t % 4 === 0) tono(62, .14, 'sine', 0, .28);
+    if (t === 3 || t === 6 || t === 11 || t === 14) tono(210, .06, 'triangle', 0, .18);
+    if (t % 2 === 0) tono(t < 8 ? 110 : 98, .09, 'square', 0, .035);
+    if (++paso > 140) ritmo(false);
+  }, 155);
 }
 const estadoJuego = () => `nivel ${nivel}, ${movs} movimientos restantes, ${puntos} de ${meta()} puntos`;
 // ----- Apodos: se guardan en el celular para llamar igual a cada persona -----
@@ -1996,7 +2006,7 @@ function ponerApodo(nombre, apodo) {
   if (apodos.size > 300) apodos.delete(apodos.keys().next().value);
   try { localStorage.setItem('gemas-apodos', JSON.stringify([...apodos])); } catch {}
 }
-const conApodo = x => ({...x, apodo: AJ.iaApodos ? apodos.get(x.usuario) : undefined});
+const conApodo = x => ({...x, apodo: AJ.iaApodos ? apodos.get(x.usuario) : undefined, recuerdo: x.clase === 'juego' ? undefined : resumen(x.usuario)});
 // Si la IA falla o se acaba el cupo, vuelven solas la lectura del chat y las frases simples.
 // Se sigue probando cada cierto tiempo y, cuando responde (por ejemplo al día siguiente), ella retoma.
 let esperaIA = 0, iaCaida = false, cupoAgotado = false;
@@ -2008,14 +2018,20 @@ async function hablaIA(tipo, mensajes = [], eventos = []) {
     const r = await fetch(leer().replace(/^ws/, 'http').replace(/\/+$/, '') + '/ia', {
       method:'POST', headers:{'content-type':'text/plain'}, signal:AbortSignal.timeout(18000),
       body:JSON.stringify({tipo, mensajes:mensajes.map(conApodo), eventos:eventos.map(conApodo), apodos:AJ.iaApodos,
-        nombre:nombreIA(), estilo:AJ.iaEstilo, juego:estadoJuego()}),
+        nombre:nombreIA(), estilo:AJ.iaEstilo, juego:estadoJuego(),
+        memoria:AJ.memoria, historias:AJ.memoria ? MEM.live : [], dichos:AJ.memoria ? MEM.dichos : []}),
     });
     const d = await r.json();
     if (!r.ok) throw Object.assign(new Error(d.error), {agotado:d.agotado, breve:d.breve});
     errorIA = ''; esperaIA = 0; if (iaCaida) estadoIA(false);
     const presentes = new Set([...mensajes, ...eventos].map(x => x.usuario));
     for (const [n, a] of d.apodos || []) if (presentes.has(n)) ponerApodo(n, a);
+    for (const [n, dato] of d.recuerdos || []) {
+      if (sinTilde(n) === 'live') { if (seguro(dato) && !MEM.live.includes(dato)) { MEM.live.push(dato); if (MEM.live.length > 8) MEM.live.shift(); } }
+      else if (presentes.has(n)) anotarDato(fichaDe(n), dato);
+    }
     if (!AJ.ia || tienePalabraFea(d.texto)) return true;
+    MEM.dichos.push(d.texto.replace(/\s+/g, ' ').slice(0, 90)); if (MEM.dichos.length > 6) MEM.dichos.shift(); guardarMemoria();
     const rap = tipo === 'cancion';
     if (rap) reaccion('baila', Math.min(12000, d.texto.length * 70), 2); else if (tipo === 'chiste') reaccion('risa', 4000, 1);
     mostrarIA(d.texto.replace(/\n/g, ' / '));
@@ -2040,6 +2056,10 @@ function fraseSimple(eventos, mensajes = []) {   // respaldo sin IA: nadie se qu
 // ----- Lo que pasa en el live y la anfitriona debe comentar -----
 let eventosIA = [], ultimaLlegada = 0;
 function anotarEvento(clase, usuario, extra = {}) {
+  if (AJ.ahorro && clase !== 'juego' && !(clase === 'regalo' && extra.monedas >= 30)) {
+    ultimaActividad = Date.now(); if (clase !== 'llega') ultimoChat = Date.now();
+    return graciasGratis(clase, usuario, extra);
+  }
   const previo = eventosIA.find(e => e.clase === clase && e.usuario === usuario && e.regalo === extra.regalo);
   if (previo) { if (extra.cantidad) { previo.cantidad += extra.cantidad; previo.monedas += extra.monedas; } previo.t = Date.now(); }
   else eventosIA.push({clase, usuario, ...extra, t:Date.now()});
@@ -2053,7 +2073,7 @@ let ultimoJuego = 0;
 // con el Live conectado y al menos un espectador; si TikTok no envía el número, basta actividad en los últimos 3 minutos
 const hayPublico = () => enVivo && (espectadores === null ? Date.now() - ultimaActividad < 180000 : espectadores > 0);
 function juegoIA(texto, urgente = false) {        // sin público en 10 minutos no comenta, para no gastar el cupo
-  if (!AJ.ia || !AJ.iaJuego || !hayPublico()) return;
+  if (!AJ.ia || !hayPublico()) return;
   if (!urgente && Date.now() - ultimoJuego < 15000) return;
   ultimoJuego = Date.now();
   anotarEvento('juego', '', {regalo:texto, texto});
@@ -2070,9 +2090,155 @@ function comentarioIA(d) {                       // decide si le toca responder 
   const toca = llaman || (AJ.iaResponde === 'todos') || (AJ.iaResponde === 'filtro' && (esVip(d) || !!FILTRO[AJ.quien]?.(d)));
   const t = textoHablado(d.texto);
   if (!toca || !t) return false;
+  if (AJ.ahorro && /\b(canta|cancion|regueton|reggaeton|perreo|rap)\b/.test(sinTilde(d.texto)) && cancionGratis(nombreHablado(d.usuario))) return true;
   pendientesIA.push({usuario:nombreHablado(d.usuario), texto:t, t:Date.now(), llaman});
   pendientesIA.sort((a, b) => a.llaman - b.llaman || a.t - b.t);      // quien la llama por su nombre entra al final: es la más reciente
   if (pendientesIA.length > 5) pendientesIA.shift();
+  return true;
+}
+// ----- Memoria: lo que Pixi recuerda de cada persona (se guarda solo en este celular) -----
+const MEM = (() => { try { const g = JSON.parse(localStorage.getItem('gemas-memoria')); return {gente:g?.gente || {}, live:g?.live || [], dichos:g?.dichos || []}; }
+  catch { return {gente:{}, live:[], dichos:[]}; } })();
+let tMemoria = 0;
+function guardarMemoria() {
+  clearTimeout(tMemoria);
+  tMemoria = setTimeout(() => {
+    const claves = Object.keys(MEM.gente);
+    if (claves.length > 600) claves.sort((a, b) => MEM.gente[a].t - MEM.gente[b].t).slice(0, claves.length - 600).forEach(c => delete MEM.gente[c]);
+    try { localStorage.setItem('gemas-memoria', JSON.stringify(MEM)); } catch {}
+  }, 800);
+}
+// nunca se guardan datos delicados ni de contacto
+const DELICADO = /salud|enferm|diabet|cancer|depre|ansiedad|embaraz|operaci|religi|dios|iglesia|polit|voto|elecci|presidente|gay|lesbi|trans|sexual|sexo|novi|ex\b|sueldo|deuda|plata|dinero|direcci|calle|avenida|jiron|\bjr\b|\bav\b|urbaniz|manzana|\bmz\b|\blote\b|pasaje|telefono|celular|whatsapp|numero|dni|clave|contrase|edad|años|colegio|escuela|muri|falleci|suicid|matar|abus|golpe|preso|carcel|polici|@|\d{4,}/;
+const seguro = t => !!t && !DELICADO.test(sinTilde(t)) && !tienePalabraFea(t) && !/(https?:|www\.|\.com\b)/i.test(t);
+const cuentas = new Map();                       // nombre que se lee -> cuenta de TikTok
+const claveMem = nombre => cuentas.get(nombre) || nombre;
+function fichaDe(nombre, crear = true) {
+  if (!AJ.memoria || nombre === 'alguien') return null;
+  const c = claveMem(nombre);
+  if (!Object.hasOwn(MEM.gente, c)) { if (!crear) return null; MEM.gente[c] = {n:nombre, visitas:0, dia:'', regalos:0, datos:[], charla:[], t:Date.now()}; }
+  return MEM.gente[c];
+}
+function visita(d) {
+  const nombre = nombreHablado(d.usuario); if (d.cuenta) cuentas.set(nombre, d.cuenta);
+  const f = fichaDe(nombre); if (!f || f.no) return;
+  const hoy = new Date().toLocaleDateString('en-CA');
+  if (f.dia !== hoy) { f.dia = hoy; f.visitas++; }
+  f.n = nombre; f.t = Date.now(); guardarMemoria();
+}
+function anotarDato(f, dato) {
+  dato = String(dato || '').trim().slice(0, 70);
+  if (!f || f.no || !seguro(dato) || f.datos.some(x => sinTilde(x) === sinTilde(dato))) return;
+  f.datos.push(dato); if (f.datos.length > 8) f.datos.shift(); guardarMemoria();
+}
+// solo ciudad, región o país que la persona dijo; nunca una dirección
+function lugarDe(texto) {
+  const m = texto.match(/\b(?:soy de(?:sde|l)?|vivo en(?: el)?|(?:saludos?|te veo|los veo|escribo) (?:desde|de)(?: el)?)\s+([^.,;:!?()]{3,40})/i);
+  if (!m) return '';
+  const lugar = m[1].split(/\s+(?:y|pero|porque|aunque|para|que|hace|soy|me|te|beb[eé]|amig[oa]|pixi|saludos?)(?=\s|$)/i)[0].trim();
+  if (lugar.split(/\s+/).length > 4 || /\d/.test(lugar) || !seguro(lugar)) return '';
+  return /^(mi|tu|su|un|una|los|esos|aqui|aca|alla|casa|cama|trabajo|equipo|verdad|acuerdo|corazon|nuevo|todo|ayer|hoy)\b/i.test(sinTilde(lugar)) ? '' : lugar;
+}
+function ponerLugar(f, lugar, vive) {            // el último que dijo reemplaza al anterior
+  f.datos = f.datos.filter(x => !/^(es de|vive en) /i.test(x));
+  f.de = lugar; anotarDato(f, (vive ? 'vive en ' : 'es de ') + lugar);
+}
+// aprende sin gastar IA de frases como "me gusta..." o "soy de..."
+function aprender(d) {
+  const nombre = nombreHablado(d.usuario), t = textoHablado(d.texto), f = fichaDe(nombre);
+  if (!f || !t) return false;
+  const plano = sinTilde(t);
+  if (/\bolvidame\b/.test(plano)) { MEM.gente[claveMem(nombre)] = {n:nombre, visitas:0, dia:'', regalos:0, datos:[], charla:[], t:Date.now(), no:true}; guardarMemoria();
+    decir(`Listo, ${nombre}. Borrón y cuenta nueva.`, 2); return true; }
+  if (/\brecuerdame\b/.test(plano)) { delete f.no; guardarMemoria(); decir(`Claro que sí, ${nombre}. No me olvido de ti.`, 2); return true; }
+  if (f.no) return false;
+  if (seguro(t)) { f.charla.push(t.slice(0, 80)); if (f.charla.length > 3) f.charla.shift(); }
+  const gusta = t.match(/\bme (?:gusta|encanta)n?\s+([^.,;!?]{3,40})/i), lugar = lugarDe(t);
+  if (gusta && seguro(gusta[1]) && !/\b(tu|tú|ti|usted)\b/i.test(gusta[1])) { f.gusta = gusta[1].split(/\s+(?:y|pero|porque|aunque)\s+/i)[0].trim(); anotarDato(f, 'le gusta ' + f.gusta); }
+  if (lugar) ponerLugar(f, lugar, /\bvivo en\b/i.test(t));
+  guardarMemoria(); return false;
+}
+function resumen(nombre) {                       // lo que se le cuenta a la IA sobre alguien
+  const f = fichaDe(nombre, false); if (!f || f.no) return undefined;
+  const antes = f.charla.slice(0, -1).join(' / ');
+  return [f.visitas > 1 ? `ha venido ${f.visitas} días` : '', f.regalos ? `ya regaló antes` : '', f.datos.slice(-5).join(', '), antes && `antes escribió: ${antes}`]
+    .filter(Boolean).join('; ').slice(0, 240) || undefined;
+}
+function saludoConMemoria(nombre) {
+  const f = fichaDe(nombre, false); if (!f || f.no || f.visitas < 2) return '';
+  const frases = [`¡Hola de nuevo, ${nombre}! Ya te estaba extrañando.`, `¡Volvió ${nombre}! Sabía que no podías vivir sin mí.`, `Hola, ${nombre}. Qué gusto verte otra vez.`];
+  if (f.gusta) frases.push(`¡Hola, ${nombre}! No me olvido de que te gusta ${f.gusta}.`, `${nombre}, volviste. ¿Todavía te gusta ${f.gusta}?`);
+  if (f.de) frases.push(`¡Hola, ${nombre}! ¿Cómo está todo por ${f.de}?`, `Volvió ${nombre}. ¿Qué se come rico hoy por ${f.de}?`,
+    `¡Hola, ${nombre}! ¿Hace frío o calor por ${f.de}? Cuéntame.`, `${nombre}, mándame un pedacito de ${f.de}, aunque sea en foto mental.`,
+    `¡Llegó ${nombre}! Que se escuche la gente de ${f.de}.`);
+  if (f.regalos) frases.push(`¡Hola, ${nombre}! Aquí no se olvida a quien me consiente.`);
+  return frases[Math.floor(Math.random() * frases.length)];
+}
+
+// ----- Frases del juego y canciones: propias, no gastan cupo -----
+const DICHOS = {
+  pocos: ['Quedan {mov} movimientos. Que nadie entre en pánico, para eso estoy yo, entrando en pánico.',
+    'Ay, ay, ay. {mov} movimientos y faltan {faltan} puntos. ¿Quién me echa una mano?',
+    'Alerta roja. Me quedan {mov} movimientos. Héroes, este es su momento.',
+    'Esto se está poniendo color de hormiga. Quedan {mov} movimientos.'],
+  ultimos: ['Solo {mov} movimientos. No quiero mirar. Bueno, un poquito.', 'Me quedan {mov}. Récenle a la santa gema.', '{mov} movimientos. Mi vida entera está pasando frente a mis ojitos.'],
+  casi: ['¡Ya casi! Faltan {faltan} puntos. Se huele la victoria.', 'Estamos a un pasito del nivel. No me lo echen a perder, villanos.', 'Uy, uy, uy, que sí ganamos. Faltan solo {faltan} puntos.'],
+  gana: ['¡Ganamos el nivel {nivel}! ¿Vieron eso? Puro talento y un poquito de suerte.', '¡Victoria! Soy la estrella de este live y ustedes mi público precioso.',
+    '¡Nivel {nivel} superado! Villanos, con cariño: les tocó llorar.', '¡Toma! Otro nivel. Que alguien me traiga mi corona.'],
+  pierde: ['Perdimos. No estoy llorando, se me metió una gema en el ojo.', 'Ay, qué dolor. Caímos en el nivel {nivel}. Pero de esta nos levantamos.',
+    'Se acabó. Los villanos celebran y yo aquí, con el corazón hecho gelatina.', 'Esto no fue una derrota, fue una pausa dramática. Vamos otra vez.'],
+  rescate: ['¡Auxilio! Sin movimientos. Un regalito o muchos taps, ¡rápido!', '¡No me dejen así! Den taps como si no hubiera mañana.', 'Emergencia en el tablero. ¿Dónde está mi héroe?'],
+  salvado: ['¡{n}, me salvaste! Te debo la vida y media gema.', '¡{n} al rescate! Eso es amor del bueno.', 'Aplausos para {n}, que llegó justo a tiempo.'],
+  combo: ['¡Qué combo! Ni yo sabía que era tan bueno.', '¡Miren eso, explota todo! Qué belleza.', '¡Combo! Que alguien haya grabado eso, por favor.'],
+  taps: ['¡Movimientos nuevos gracias a sus deditos! Los amo.', 'Esos taps valen oro. Ganamos movimientos.'],
+  heroe: ['¡Gracias, {n}! Así se quiere a un muñeco.', '{n}, qué detallazo. Me has derretido las gemas.', '¡{n} está en mi equipo! Gracias, corazón.'],
+  villano: ['¡{n}! ¿Así me pagas? Qué traición tan bien hecha.', 'Ay, {n}, con esa carita y saboteando.', '{n} eligió la villanía. Te miro feo, pero con cariño.'],
+  llega: ['¡Hola, {n}! Pasa, que hay gemas para todos.', 'Hola, {n}. Justo a ti te estaba esperando.', '¡Hola, {n}! Toma asiento y elige equipo.'],
+  sigue: ['{n}, gracias por seguirme. Ya somos inseparables.', '¡{n} me sigue! Hoy duermo feliz.'],
+  comparte: ['{n} compartió el live. Eso es amor del verdadero.', 'Gracias por compartir, {n}. Trae a toda la familia.'],
+};
+const CANCIONES = [
+  ['Dale, dale, que la gema brilla,', 'combo que combo, toda la pandilla,', '{n} en la pista y se arma el sabor,', 'en este live nadie juega mejor.'],
+  ['Mueve la gema, pum pum, sin parar,', 'que los villanos no pueden ganar,', 'llegó {n} con tremendo tumbao,', 'y hasta el tablero se quedó pegao.'],
+  ['Yo soy el muñeco que no se cansa,', 'fila de tres y la gema que avanza,', 'un grito pa {n}, que vino a gozar,', 'toca la pantalla, vamo a reventar.'],
+  ['Uno, dos, tres, explotó el color,', 'taps en el live pa subir el calor,', '{n}, mi gente, levanta la mano,', 'que hoy ganamos, te lo digo, hermano.'],
+  ['Brilla que brilla, rompe la fila,', 'mira la racha que nadie vacila,', 'con {n} presente se siente el poder,', 'en este juego no vamo a perder.'],
+];
+const bolsas = {};
+function sacar(clave, lista) {                   // sin repetir hasta haberlas usado todas
+  if (!bolsas[clave]?.length) bolsas[clave] = [...lista].sort(() => Math.random() - .5);
+  return bolsas[clave].pop();
+}
+function soltarDicho(clave, prioridad = 1, datos = {}) {
+  const valores = {mov:movs, nivel, faltan:Math.max(0, meta() - puntos), n:'', ...datos};
+  const texto = sacar(clave, DICHOS[clave]).replace(/\{(\w+)\}/g, (_, v) => valores[v] ?? '');
+  mostrarIA(texto); decir(texto, prioridad, {tono:1.1});
+}
+let ultimaFraseJuego = 0, casiEn = 0, ultimaCancion = 0;
+function comentar(clave, paraIA, urgente = false, datos = {}) {
+  if (!AJ.ia || AJ.comentaJuego === 'no') return;
+  if (AJ.comentaJuego === 'ia' && !iaCaida && hayPublico()) return juegoIA(paraIA, urgente);
+  if (!urgente && (hablando || porDecir.length || Date.now() - ultimaFraseJuego < 9000)) return;
+  ultimaFraseJuego = Date.now(); soltarDicho(clave, urgente ? 2 : 1, datos);
+}
+const agradecidos = new Map();
+function graciasGratis(clase, usuario, extra) {
+  const clave = clase === 'regalo' ? extra.bando : clase;
+  if (!DICHOS[clave]) return;
+  const antes = agradecidos.get(clave + usuario) || 0, ultimo = agradecidos.get(clave) || 0;
+  if (Date.now() - antes < 20000 || (clase === 'llega' && Date.now() - ultimo < 10000)) return;   // sin repetir ni atropellar
+  agradecidos.set(clave + usuario, Date.now()); agradecidos.set(clave, Date.now());
+  if (agradecidos.size > 400) agradecidos.clear();
+  const recordado = clase === 'llega' && saludoConMemoria(usuario);
+  if (recordado) { mostrarIA(recordado); return void decir(recordado, 1, {tono:1.1}); }
+  soltarDicho(clave, clase === 'regalo' ? 3 : clase === 'llega' ? 1 : 2, {n:usuario});
+}
+function cancionGratis(nombre = 'mi gente', probando = false) {
+  if (!probando && Date.now() - ultimaCancion < 45000) return false;
+  ultimaCancion = Date.now();
+  const texto = sacar('cancion', CANCIONES).join(' ').replace(/\{n\}/g, nombre);
+  reaccion('baila', Math.min(14000, texto.length * 80), 2); mostrarIA(texto);
+  decir(texto, 3, {tono:1.2, al:() => ritmo(true), fin:() => ritmo(false)});
   return true;
 }
 // Frases propias para rellenar silencios: no gastan cupo y siguen sonando si la IA se acaba
@@ -2100,7 +2266,7 @@ const FRASES = [
 ];
 let porSoltar = [], ultimaVoz = Date.now(), turnoSolo = 0;
 function frasePropia() {
-  if (!porSoltar.length) porSoltar = [...FRASES].sort(() => Math.random() - .5);
+  if (!porSoltar.length) porSoltar = [...FRASES, ...AJ.misFrases.split('\n').map(t => t.trim()).filter(Boolean)].sort(() => Math.random() - .5);
   const frase = porSoltar.pop(), delJuego = turnoSolo % 9 === 0;
   const texto = delJuego ? (movs <= 5 ? `Me quedan ${movs} movimientos y el corazón en la mano. ¿Quién me ayuda?` : `Vamos en el nivel ${nivel} y me quedan ${movs} movimientos. Nada de nervios, casi nada.`) : frase;
   gesto('guino', 2500, 4); mostrarIA(texto); decir(texto, 1, {tono:1.1});
@@ -2268,7 +2434,7 @@ function leerMovimiento(c, ahora) {
 const QUIEN = [['todos', 'Todos'], ['seguidores', 'Solo mis seguidores'], ['donadores', 'Solo los que regalaron'], ['top', 'Solo el Top 5'],
   ['equipo', 'Moderadores y suscriptores'], ['comando', 'Solo mensajes con ! (ej: !hola)'], ['elegidos', 'Solo los que yo elija ⭐']];
 function campo(texto, el, clase) { const l = crea('label', '', clase); l.append(crea('span', texto), el); return l; }
-function cambiarAJ(k, v) { AJ[k] = v; guardarAJ(); hud(); if (k === 'imitaManos' && camara) { apagarCamara(); encenderCamara(); } if (k === 'grande' || k === 'callaAlImitar') { pintarPresentadora(); if (imitando() && v && k === 'callaAlImitar') callar(); } if (k === 'luna') pintarPresentadora(); if (k === 'leer' || k === 'quien') porDecir.length = 0; if (k === 'ia') { iaCaida = cupoAgotado = false; esperaIA = 0; pintarPresentadora(); if (!v) callar(); ultimaIA = ultimoChat = Date.now(); } }
+function cambiarAJ(k, v) { AJ[k] = v; guardarAJ(); hud(); if (k === 'misFrases') porSoltar = []; if (k === 'imitaManos' && camara) { apagarCamara(); encenderCamara(); } if (k === 'grande' || k === 'callaAlImitar') { pintarPresentadora(); if (imitando() && v && k === 'callaAlImitar') callar(); } if (k === 'luna') pintarPresentadora(); if (k === 'leer' || k === 'quien') porDecir.length = 0; if (k === 'ia') { iaCaida = cupoAgotado = false; esperaIA = 0; pintarPresentadora(); if (!v) callar(); ultimaIA = ultimoChat = Date.now(); } }
 function casilla(k, texto) {
   const i = crea('input'); i.type = 'checkbox'; i.checked = !!AJ[k]; i.onchange = () => cambiarAJ(k, i.checked);
   return campo(texto, i);
@@ -2332,8 +2498,12 @@ function abrirAjustes() {
         opciones('iaEstilo', 'Personalidad', [['divertida', 'Alegre'], ['coqueta', 'Pícaro y coqueto'], ['picara', 'Bromista'], ['tierna', 'Tierno'], ['animadora', 'Con energía']]), avisoIA),
       grupo('Cuándo habla', barra('iaPausa', 'Segundos entre respuestas', 5, 60, 5), barra('iaSola', 'Habla solo cada (segundos de silencio, 0 = no)', 0, 180, 5),
         casilla('iaSiempre', 'Sin gente, habla con frases gratis'),
-        casilla('iaJuego', 'Comenta lo que pasa en el juego'),
         nota(!enVivo ? 'Sin live conectado.' : espectadores === null ? 'Live conectado.' : `Mirando ahora: ${espectadores}.`)),
+      grupo('Ahorro de cupo', casilla('ahorro', 'Modo ahorro'),
+        nota('Saludos, seguidores, canciones y regalos de menos de 30 monedas salen con frases gratis. La IA queda para el chat y los regalos grandes.'),
+        opciones('comentaJuego', 'Comentar el juego', [['gratis', 'Con frases gratis'], ['ia', 'Con IA (gasta)'], ['no', 'No comentar']]),
+        escrito('misFrases', 'Tus propias frases gratis (una por línea)', true)),
+      grupo('Gratis', fila(boton('🎤 Reguetón', () => cancionGratis('mi gente', true)), boton('🏆 Gana', () => soltarDicho('gana', 2)), boton('😭 Pierde', () => soltarDicho('pierde', 2)))),
       grupo('Probar', fila(boton('👋 Que salude', () => probarIA('saludo')), boton('😂 Chiste', () => probarIA('chiste')), boton('🎤 Que cante', () => probarIA('cancion')))),
     ]],
     ['chat', '💬', 'Chat', () => [
@@ -2384,7 +2554,21 @@ function abrirAjustes() {
       grupo('Opciones', casilla('imitaManos', 'Imitar también las manos'), casilla('espejo', 'Modo espejo'), casilla('callaAlImitar', 'La voz automática calla mientras me imita'),
         casilla('grande', 'Pixi grande mientras me imita')),
     ]],
-    ['personas', '👥', 'Personas', () => { pintarGente(gente); return [grupo('A quién sí y a quién no', nota('⭐ = siempre la leo y saludo · 🚫 = nunca'), gente)]; }],
+    ['personas', '👥', 'Personas', () => { pintarGente(gente);
+      const lista = crea('div', '');
+      const pintar = () => {
+        const todos = Object.entries(MEM.gente).filter(([, f]) => !f.no).sort((a, b) => b[1].t - a[1].t);
+        lista.replaceChildren(nota(`Recuerdo a ${todos.length} persona${todos.length === 1 ? '' : 's'}.`), ...todos.slice(0, 30).map(([c, f]) => {
+          const fila_ = crea('div', '', 'recuerdo'), texto = crea('span', ''), x = boton('🗑', () => { delete MEM.gente[c]; guardarMemoria(); pintar(); });
+          texto.append(crea('b', f.n), crea('small', `${f.visitas} visita${f.visitas === 1 ? '' : 's'}${f.datos.length ? ' · ' + f.datos.join(', ') : ''}`));
+          x.setAttribute('aria-label', 'Olvidar a ' + f.n); fila_.append(texto, x); return fila_;
+        }));
+      };
+      pintar();
+      return [grupo('Memoria de Pixi', casilla('memoria', 'Recordar a las personas'),
+        nota('Se guarda en este celular. Con la IA activada, lo que recuerda de quien escribe se envía al servicio de IA. No guarda datos de salud, contacto ni parecidos. Quien escriba "olvídame" queda borrado.'),
+        lista, fila(boton('Borrar toda la memoria', () => { if (!confirm('¿Borrar todo lo que Pixi recuerda?')) return; MEM.gente = {}; MEM.live = []; MEM.dichos = []; guardarMemoria(); pintar(); }))),
+        grupo('A quién sí y a quién no', nota('⭐ = siempre la leo y saludo · 🚫 = nunca'), gente)]; }],
     ['filtros', '🛡️', 'Filtros', () => [
       grupo('Lo que no se lee', escrito('prohibidas', 'Palabras que no se leen ni se muestran (separadas por coma)', true), casilla('sinEnlaces', 'No leer enlaces')),
       grupo('Límites', barra('largo', 'Largo máximo del mensaje', 30, 200, 10), barra('pausaPersona', 'Espera por persona (segundos)', 0, 60, 5)),
