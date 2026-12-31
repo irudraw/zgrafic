@@ -289,15 +289,17 @@ const COLS = 7, FILAS = 11;
 // Ajustes que se cambian desde el botón ⚙️ (se guardan en el celular)
 const BASE = {
   leer:false, quien:'todos', decirNombre:true,
-  llegada:'no', fraseLlegada:'Bienvenido {nombre}', graciasRegalo:false, graciasSigue:false, graciasComparte:false, anunciar:false,
+  llegada:'no', fraseLlegada:'Hola {nombre}', graciasRegalo:false, graciasSigue:false, graciasComparte:false, anunciar:false,
   voz:'', velocidad:1, tono:1, volumen:1,
   prohibidas:'mierda, puta, puto, pendejo, cabron, verga, conchatumadre, ctm, csm, hdp, huevon, maricon, imbecil, idiota', sinEnlaces:true, largo:90, pausaPersona:15,
   verTexto:false, luna:true, imitaManos:true, espejo:true, callaAlImitar:true, grande:false, iaJuego:true, personajes:true, efectos:1,
-  ia:false, iaRegalos:true, iaLlegadas:true, iaApodos:true, iaCanta:30, iaNombre:'Pixi', iaEstilo:'divertida', iaResponde:'todos', iaPausa:6, iaSola:60,
+  ia:false, iaRegalos:true, iaLlegadas:true, iaApodos:true, iaCanta:30, iaNombre:'Pixi', iaEstilo:'coqueta', iaResponde:'todos', iaPausa:6, iaSola:25, iaSiempre:true,
   metaTaps:500, movsTaps:3, rescate:20, vip:[], mudos:[],
 };
 const AJ = (() => { try { const g = JSON.parse(localStorage.getItem('gemas-config'));
   if (g && !('verTexto' in g)) { delete g.iaPausa; delete g.iaSola; }      // ritmo nuevo de la anfitriona
+  if (g && !('iaSiempre' in g)) { delete g.iaSola; delete g.iaEstilo; }  // Pixi más hablador
+  if (g?.fraseLlegada === 'Bienvenido {nombre}') delete g.fraseLlegada;          // ahora saluda con Hola
   return {...BASE, ...g}; } catch { return {...BASE}; } })();
 if (AJ.iaNombre === 'Luna') AJ.iaNombre = 'Pixi';
 const guardarAJ = () => { try { localStorage.setItem('gemas-config', JSON.stringify(AJ)); } catch {} };
@@ -2031,7 +2033,7 @@ async function hablaIA(tipo, mensajes = [], eventos = []) {
 function fraseSimple(eventos, mensajes = []) {   // respaldo sin IA: nadie se queda sin saludo ni gracias
   for (const m of mensajes.slice(-3)) decir(`${m.usuario} dice: ${m.texto}`);
   const nombres = clase => [...new Set(eventos.filter(e => e.clase === clase).map(e => e.usuario))].slice(0, 3).join(', ');
-  const frases = [['regalo', 'Gracias por el regalo'], ['sigue', 'Gracias por seguirme'], ['comparte', 'Gracias por compartir'], ['llega', 'Bienvenidos al live']]
+  const frases = [['regalo', 'Gracias por el regalo'], ['sigue', 'Gracias por seguirme'], ['comparte', 'Gracias por compartir'], ['llega', 'Hola']]
     .filter(([c]) => nombres(c)).map(([c, f]) => `${f}, ${nombres(c)}`);
   if (frases.length) decir(frases.join('. '), 2);
 }
@@ -2052,7 +2054,7 @@ let ultimoJuego = 0;
 const hayPublico = () => enVivo && (espectadores === null ? Date.now() - ultimaActividad < 180000 : espectadores > 0);
 function juegoIA(texto, urgente = false) {        // sin público en 10 minutos no comenta, para no gastar el cupo
   if (!AJ.ia || !AJ.iaJuego || !hayPublico()) return;
-  if (!urgente && Date.now() - ultimoJuego < 20000) return;
+  if (!urgente && Date.now() - ultimoJuego < 15000) return;
   ultimoJuego = Date.now();
   anotarEvento('juego', '', {regalo:texto, texto});
 }
@@ -2073,12 +2075,49 @@ function comentarioIA(d) {                       // decide si le toca responder 
   if (pendientesIA.length > 5) pendientesIA.shift();
   return true;
 }
+// Frases propias para rellenar silencios: no gastan cupo y siguen sonando si la IA se acaba
+const FRASES = [
+  'Ay, qué silencio. ¿Se quedaron mirando tanta belleza?',
+  'A ver, cuéntenme: ¿desde qué país me están espiando?',
+  'No es por presumir, pero hoy amanecí con un brillo que ni las gemas.',
+  'Tú, sí, tú, que estás mirando en silencio. Salúdame, que no muerdo.',
+  '¿Equipo héroe o equipo villano? Escríbanlo, que quiero saber a quién mirar feo.',
+  'Si me mandan un saludo, prometo brillar como gema nueva.',
+  'Pregunta seria: ¿la pizza con piña va o no va? Aquí puede arder todo.',
+  'Me gusta la gente que se queda. La que se va también, pero menos.',
+  '¿Quién me cuenta un chisme? Prometo contárselo solamente a todo el live.',
+  'Esos deditos están muy quietos. Denle taps a la pantalla, corazones.',
+  'Estoy buscando mi media gema. ¿Alguien la ha visto por el chat?',
+  'Díganme su comida favorita y yo les digo si podemos ser amigos.',
+  'Qué elegancia la de quien se queda hasta ahora. Se nota el buen gusto.',
+  'Voy a hacer una jugada tan buena que hasta los villanos me van a aplaudir. Creo.',
+  '¿Alguien más está viendo esto en lugar de dormir? Levanten la mano en el chat.',
+  'Escriban su nombre y les invento un piropo, hoy vengo con los piropos en oferta.',
+  'Se busca héroe. Requisitos: buen corazón y ganas de salvarme la partida.',
+  'Villanos, los veo tramando algo. Qué miedo, pero qué guapos se ven tramando.',
+  '¿Qué canción están escuchando últimamente? Necesito recomendaciones.',
+  'Parpadeen dos veces si les caigo bien. Bueno, no los veo, mejor escríbanlo.',
+];
+let porSoltar = [], ultimaVoz = Date.now(), turnoSolo = 0;
+function frasePropia() {
+  if (!porSoltar.length) porSoltar = [...FRASES].sort(() => Math.random() - .5);
+  const frase = porSoltar.pop(), delJuego = turnoSolo % 9 === 0;
+  const texto = delJuego ? (movs <= 5 ? `Me quedan ${movs} movimientos y el corazón en la mano. ¿Quién me ayuda?` : `Vamos en el nivel ${nivel} y me quedan ${movs} movimientos. Nada de nervios, casi nada.`) : frase;
+  gesto('guino', 2500, 4); mostrarIA(texto); decir(texto, 1, {tono:1.1});
+}
+function animarSolo(ahora) {
+  if (!AJ.iaSola || silencio || ahora - ultimaVoz < AJ.iaSola * 1000 || !(AJ.iaSiempre || hayPublico())) return;
+  ultimaVoz = ahora; turnoSolo++;
+  // con gente habla la IA; sin nadie solo suenan las frases propias, que no gastan cupo
+  if (!iaCaida && hayPublico()) hablaIA('chiste'); else frasePropia();
+}
 setInterval(() => {
+  if (hablando || porDecir.length) ultimaVoz = Date.now();
   if (!AJ.ia || pensando || hablando || porDecir.length || document.hidden || (imitando() && AJ.callaAlImitar)) return;
   const ahora = Date.now(), pasado = ahora - ultimaIA;
   eventosIA = eventosIA.filter(e => ahora - e.t < ({llega:40000, juego:20000}[e.clase] || 90000));
   while (pendientesIA.length && ahora - pendientesIA[0].t > 60000) pendientesIA.shift();
-  if (iaCaida) { fraseSimple(eventosIA.splice(0)); if (ahora < esperaIA) return; }
+  if (iaCaida) { fraseSimple(eventosIA.splice(0)); if (ahora < esperaIA) return void animarSolo(ahora); }
 
   const importantes = eventosIA.some(e => e.clase !== 'llega');
   const grande = AJ.iaCanta && eventosIA.find(e => e.clase === 'regalo' && e.monedas >= AJ.iaCanta);
@@ -2091,8 +2130,7 @@ setInterval(() => {
     const canta = mensajes.some(m => m.llaman && /\b(canta|cancion|rap|rapea)\b/.test(sinTilde(m.texto)));
     return void hablaIA(canta ? 'cancion' : 'chat', mensajes, eventos);
   }
-  // si nadie escribe, anima el live, pero solo cuando hay alguien mirando
-  if (AJ.iaSola && pasado > AJ.iaSola * 1000 && ahora - ultimoChat > 20000 && hayPublico()) hablaIA('chiste');
+  animarSolo(ahora);                              // si nadie escribe, sigue conversando
 }, 1000);
 
 // ===== Pixi te imita: la cámara se analiza en el celular, no se muestra ni se envía =====
@@ -2272,7 +2310,7 @@ const PRUEBA = {usuario:'María', cuenta:'maria_prueba', sigue:true, regalador:t
 let pestana = 'pixi';
 function abrirAjustes() {
   const avisoIA = crea('small', iaCaida ? `⚠️ ${errorIA}. ${cupoAgotado ? 'Sin cupo por hoy' : 'Sin respuesta'}: mientras, se lee el chat y se saluda con frases simples. Vuelve solo.`
-    : errorIA ? '⚠️ ' + errorIA : 'Los comentarios que responde se envían a Google Gemini.');
+    : errorIA ? '⚠️ ' + errorIA : 'Los comentarios que responde se envían al servicio de IA configurado en tu Space.');
   async function probarIA(tipo) {
     if (!AJ.ia) return void (avisoIA.textContent = 'Primero marca "Activar voz con IA".');
     if (pensando) return;
@@ -2291,10 +2329,11 @@ function abrirAjustes() {
   const PESTANAS = [
     ['pixi', '🤖', 'Pixi', () => [
       grupo('Tu muñeco', casilla('luna', 'Mostrar el muñeco'), casilla('ia', 'Activar voz con IA'), escrito('iaNombre', 'Su nombre'),
-        opciones('iaEstilo', 'Personalidad', [['divertida', 'Alegre'], ['picara', 'Bromista'], ['tierna', 'Tierno'], ['animadora', 'Con energía']]), avisoIA),
-      grupo('Cuándo habla', barra('iaPausa', 'Segundos entre respuestas', 5, 60, 5), barra('iaSola', 'Chiste si nadie escribe (segundos, 0 = no)', 0, 300, 30),
+        opciones('iaEstilo', 'Personalidad', [['divertida', 'Alegre'], ['coqueta', 'Pícaro y coqueto'], ['picara', 'Bromista'], ['tierna', 'Tierno'], ['animadora', 'Con energía']]), avisoIA),
+      grupo('Cuándo habla', barra('iaPausa', 'Segundos entre respuestas', 5, 60, 5), barra('iaSola', 'Habla solo cada (segundos de silencio, 0 = no)', 0, 180, 5),
+        casilla('iaSiempre', 'Sin gente, habla con frases gratis'),
         casilla('iaJuego', 'Comenta lo que pasa en el juego'),
-        nota(!enVivo ? 'Sin live conectado: no habla sola.' : espectadores === null ? 'Solo habla sola si hubo actividad hace poco.' : `Mirando ahora: ${espectadores}. Sin espectadores no habla sola.`)),
+        nota(!enVivo ? 'Sin live conectado.' : espectadores === null ? 'Live conectado.' : `Mirando ahora: ${espectadores}.`)),
       grupo('Probar', fila(boton('👋 Que salude', () => probarIA('saludo')), boton('😂 Chiste', () => probarIA('chiste')), boton('🎤 Que cante', () => probarIA('cancion')))),
     ]],
     ['chat', '💬', 'Chat', () => [
@@ -2305,7 +2344,7 @@ function abrirAjustes() {
     ]],
     ['llegadas', '👋', 'Llegadas', () => [
       grupo('Con la voz del celular', opciones('llegada', 'Saludar al que llega', [['no', 'No saludar'], ['todos', 'A todos'], ['seguidores', 'A mis seguidores'], ['donadores', 'A los que regalaron']]),
-        escrito('fraseLlegada', 'Frase de bienvenida ({nombre} = su nombre)')),
+        escrito('fraseLlegada', 'Frase de saludo ({nombre} = su nombre)')),
       grupo('Con Pixi (IA)', casilla('iaLlegadas', 'Recibe a quienes entran'), casilla('iaApodos', 'Pone apodos')),
       grupo('Probar', fila(boton('👋 Alguien llega', probar(() => juego.entra(PRUEBA)))), alCerrar()),
     ]],
