@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0724">
+<title>Pixi Fuga</title>
+</head>
+<body style="margin:0;background:#0b0724">
+<script>
+// El juego se pide a tu servidor con el usuario y la clave del enlace
+(() => {
+const SERVIDOR = 'https://zgrafic-enhance-photo-api.hf.space';
+const aviso = document.createElement('div');
+aviso.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:#160a35;color:#fff;font:700 18px/1.5 system-ui,sans-serif';
+const decir = t => { aviso.textContent = t; document.body.append(aviso); };
+const q = new URLSearchParams(location.search);
+let acceso = null;
+try { acceso = JSON.parse(localStorage.getItem('gemas-acceso')); } catch {}
+if (q.get('u') && q.get('k')) {
+  acceso = {u:q.get('u'), k:q.get('k')};
+  try { localStorage.setItem('gemas-acceso', JSON.stringify(acceso)); history.replaceState(null, '', location.pathname); } catch {}   // la clave no queda a la vista en el live
+}
+if (!acceso) return decir('🔒 Este juego es privado. Pide tu enlace de acceso a @irwhins en TikTok.');
+let sesion = '';                                  // identifica este equipo: una cuenta, un equipo a la vez
+try { sesion = localStorage.getItem('gemas-sesion') || ''; } catch {}
+if (!sesion) { sesion = Math.random().toString(36).slice(2) + Date.now().toString(36); try { localStorage.setItem('gemas-sesion', sesion); } catch {} }
+async function cargar() {
+  decir('🚀 Cargando el juego…');
+  try {
+    const r = await fetch(SERVIDOR + '/juego', {method:'POST', headers:{'content-type':'text/plain'}, body:JSON.stringify({usuario:acceso.u, clave:acceso.k, sesion, juego:'fuga'})});
+    const texto = await r.text();
+    if (r.status === 403) return decir('🔒 Acceso no autorizado. Pide tu enlace a @irwhins en TikTok.');
+    if (r.status === 409) { decir('🔒 ' + texto + '. Ciérralo y espera un minuto.'); return setTimeout(cargar, 10000); }
+    if (r.status === 429 || (r.status === 500 && texto.includes('SECRETO'))) return decir(texto);
+    if (!r.ok || !texto.length) throw new Error();
+    if (!texto.includes('PIXI FUGA')) return decir('⚠️ Falta actualizar server.js en tu Space de Hugging Face.');
+    window.ACCESO = {...acceso, s:sesion}; aviso.remove();
+    const s = document.createElement('script'); s.textContent = texto; document.body.append(s);
+  } catch { decir('⏳ El servidor está despertando, espera un momento…'); setTimeout(cargar, 6000); }
+}
+cargar();
+})();
+</script>
+</body>
+</html>
